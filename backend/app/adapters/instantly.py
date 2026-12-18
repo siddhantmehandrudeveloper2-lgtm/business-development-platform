@@ -8,7 +8,7 @@ INSTANTLY_API_V2 = "https://api.instantly.ai/api/v2"
 
 
 class InstantlyAdapter:
-    """Adapter for Instantly API V2 (Accounts + Warm-up)."""
+    """Adapter for Instantly API V2 (Accounts, Warm-up, Campaigns, and Leads)."""
 
     def __init__(self, settings: Settings):
         self.api_key = settings.instantly_api_key.strip()
@@ -26,7 +26,7 @@ class InstantlyAdapter:
     async def _request(
         self, method: str, path: str, *, params: dict | None = None, json: dict | None = None
     ) -> Any:
-        async with httpx.AsyncClient(timeout=20.0) as client:
+        async with httpx.AsyncClient(timeout=25.0) as client:
             resp = await client.request(
                 method,
                 f"{INSTANTLY_API_V2}{path}",
@@ -39,6 +39,8 @@ class InstantlyAdapter:
                     f"Instantly API V2 error ({resp.status_code}): {resp.text[:300]}"
                 )
             return resp.json() if resp.text else {}
+
+    # ---------- Accounts & Warm-up ----------
 
     async def list_accounts(self) -> list[dict[str, Any]]:
         if not self.is_live:
@@ -78,3 +80,65 @@ class InstantlyAdapter:
         if not self.is_live:
             return {"mode": "sandbox", "email": email, "status": "active"}
         return await self._request("POST", f"/accounts/{email}/resume")
+
+    # ---------- Campaigns & Leads (Phase 1 Part 2) ----------
+
+    async def list_campaigns(self) -> list[dict[str, Any]]:
+        if not self.is_live:
+            return []
+        data = await self._request("GET", "/campaigns", params={"limit": 100})
+        if isinstance(data, list):
+            return data
+        return data.get("items", data.get("data", []))
+
+    async def create_campaign(self, name: str, *, timezone: str = "Asia/Dubai") -> dict[str, Any]:
+        if not self.is_live:
+            return {"id": f"sandbox-camp-{name[:12]}", "name": name, "mode": "sandbox"}
+        return await self._request(
+            "POST",
+            "/campaigns",
+            json={
+                "name": name,
+                "campaign_schedule": {
+                    "schedules": [
+                        {
+                            "name": "Default",
+                            "timing": {"from": "09:00", "to": "17:00"},
+                            "days": {"1": True, "2": True, "3": True, "4": True, "5": True},
+                            "timezone": timezone,
+                        }
+                    ]
+                },
+            },
+        )
+
+    async def activate_campaign(self, campaign_id: str) -> dict[str, Any]:
+        if not self.is_live:
+            return {"id": campaign_id, "status": "active", "mode": "sandbox"}
+        return await self._request("POST", f"/campaigns/{campaign_id}/activate")
+
+    async def pause_campaign(self, campaign_id: str) -> dict[str, Any]:
+        if not self.is_live:
+            return {"id": campaign_id, "status": "paused", "mode": "sandbox"}
+        return await self._request("POST", f"/campaigns/{campaign_id}/pause")
+
+    async def add_leads(self, campaign_id: str, leads: list[dict[str, Any]]) -> dict[str, Any]:
+        """Upload verified leads to an Instantly campaign."""
+        if not self.is_live:
+            return {
+                "mode": "sandbox",
+                "campaign_id": campaign_id,
+                "uploaded": len(leads),
+            }
+        uploaded = 0
+        for lead in leads:
+            payload = {
+                "campaign": campaign_id,
+                "email": lead["email"],
+                "first_name": lead.get("first_name", ""),
+                "last_name": lead.get("last_name", ""),
+                "company_name": lead.get("company", ""),
+            }
+            await self._request("POST", "/leads", json=payload)
+            uploaded += 1
+        return {"mode": "live", "campaign_id": campaign_id, "uploaded": uploaded}

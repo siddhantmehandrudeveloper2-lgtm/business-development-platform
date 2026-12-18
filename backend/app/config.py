@@ -18,9 +18,15 @@ class Settings(BaseSettings):
     cloudflare_account_id: str = ""
     instantly_api_key: str = ""
     instantly_webhook_secret: str = ""
+    millionverifier_api_key: str = ""
+    zerobounce_api_key: str = ""
     google_workspace_domain: str = ""
     google_workspace_admin_email: str = ""
     microsoft_tenant_id: str = ""
+
+    @property
+    def verification_live(self) -> bool:
+        return bool(self.millionverifier_api_key.strip() or self.zerobounce_api_key.strip())
 
     @property
     def cors_origin_list(self) -> list[str]:
