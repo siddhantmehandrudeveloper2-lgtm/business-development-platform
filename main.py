@@ -32,9 +32,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 HTML_PATH = BASE_DIR / "Business development platform.html"
 _HTML_CACHE: str | None = None
-
-# Lazy-initialized DB & adapters (so cold start for `/` is instant)
-_DB_INITIALIZED = False
+_DB_READY: bool | None = None
 
 
 def _load_html() -> str:
@@ -58,35 +56,62 @@ def _json_response(data: Any, status: int = 200) -> flask.Response:
     )
 
 
-def _ensure_db():
-    global _DB_INITIALIZED
-    if _DB_INITIALIZED:
-        return
-    # On Cloud Run, filesystem outside /tmp is read-only for SQLite
-    if not os.environ.get("DATABASE_URL") and os.environ.get("K_SERVICE"):
-        os.environ["DATABASE_URL"] = "sqlite:////tmp/bizdev.db"
-    from app.database import Base, SessionLocal, engine
-    from app.seed import seed_if_empty
-
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
+def _try_init_db() -> bool:
+    """Use PostgreSQL/SQLite when available; fall back gracefully on Cloud Run without libsqlite3."""
+    global _DB_READY
+    if _DB_READY is not None:
+        return _DB_READY
     try:
-        seed_if_empty(db)
-    finally:
-        db.close()
-    _DB_INITIALIZED = True
+        if not os.environ.get("DATABASE_URL") and os.environ.get("K_SERVICE"):
+            # Cloud Run without Cloud SQL attached: skip SQLite if libsqlite3 is absent
+            import sqlite3  # noqa: F401
+            os.environ["DATABASE_URL"] = "sqlite:////tmp/bizdev.db"
+        from app.database import Base, SessionLocal, engine
+        from app.seed import seed_if_empty
+
+        Base.metadata.create_all(bind=engine)
+        db = SessionLocal()
+        try:
+            seed_if_empty(db)
+        finally:
+            db.close()
+        _DB_READY = True
+    except Exception:
+        _DB_READY = False
+    return _DB_READY
+
+
+def _sample_domains() -> list[dict[str, Any]]:
+    from app.seed import SEED_DOMAINS
+
+    return [
+        {
+            "id": f"seed-{i + 1}",
+            "name": name,
+            "brand": brand,
+            "registrar": "Cloudflare",
+            "cloudflare_zone_id": None,
+            "status": status,
+            "renews_in_days": renew,
+            "mx_ok": mx,
+            "spf_ok": spf,
+            "dkim_ok": dkim,
+            "dmarc_ok": dmarc,
+            "mailbox_count": count,
+        }
+        for i, (name, brand, renew, mx, spf, dkim, dmarc, status, count) in enumerate(
+            SEED_DOMAINS
+        )
+    ]
 
 
 def _handle_api(request: flask.Request) -> flask.Response:
     if request.method == "OPTIONS":
         return _json_response({"ok": True}, 204)
 
-    _ensure_db()
     from app.adapters.cloudflare import CloudflareAdapter
     from app.adapters.instantly import InstantlyAdapter
     from app.config import get_settings
-    from app.database import SessionLocal
-    from app.models import Domain, Mailbox
 
     settings = get_settings()
     path = request.path.rstrip("/")
@@ -103,18 +128,58 @@ def _handle_api(request: flask.Request) -> flask.Response:
         )
 
     if path == "/api/settings/providers" and method == "GET":
+        db_ok = _try_init_db()
+        engine_label = (
+            "PostgreSQL"
+            if "postgres" in settings.database_url.lower()
+            else ("SQLite" if db_ok else "In-memory sandbox")
+        )
         return _json_response(
             {
                 "cloudflare_live": settings.cloudflare_live,
                 "instantly_live": settings.instantly_live,
                 "workspace_live": settings.workspace_live,
-                "database_engine": (
-                    "PostgreSQL"
-                    if "postgres" in settings.database_url.lower()
-                    else "SQLite"
-                ),
+                "database_engine": engine_label,
             }
         )
+
+    if path == "/api/domains/sync-cloudflare" and method == "POST":
+        cf = CloudflareAdapter(settings)
+        if not cf.is_live:
+            return _json_response(
+                {
+                    "ok": False,
+                    "mode": "sandbox",
+                    "message": "Set CLOUDFLARE_API_TOKEN env var on Cloud Run to sync live zones.",
+                }
+            )
+        zones = asyncio.run(cf.list_zones())
+        return _json_response({"ok": True, "mode": "live", "zones_count": len(zones)})
+
+    if path == "/api/mailboxes/sync-instantly" and method == "POST":
+        inst = InstantlyAdapter(settings)
+        if not inst.is_live:
+            return _json_response(
+                {
+                    "ok": False,
+                    "mode": "sandbox",
+                    "message": "Set INSTANTLY_API_KEY env var on Cloud Run to sync live accounts.",
+                }
+            )
+        accounts = asyncio.run(inst.list_accounts())
+        return _json_response(
+            {"ok": True, "mode": "live", "accounts_count": len(accounts)}
+        )
+
+    if not _try_init_db():
+        if path == "/api/domains" and method == "GET":
+            return _json_response(_sample_domains())
+        if path == "/api/mailboxes" and method == "GET":
+            return _json_response([])
+        return _json_response({"detail": f"Route not found: {method} {path}"}, 404)
+
+    from app.database import SessionLocal
+    from app.models import Domain, Mailbox
 
     db = SessionLocal()
     try:
@@ -140,21 +205,6 @@ def _handle_api(request: flask.Request) -> flask.Response:
                 ]
             )
 
-        if path == "/api/domains/sync-cloudflare" and method == "POST":
-            cf = CloudflareAdapter(settings)
-            if not cf.is_live:
-                return _json_response(
-                    {
-                        "ok": False,
-                        "mode": "sandbox",
-                        "message": "Set CLOUDFLARE_API_TOKEN env var on Cloud Run to sync live zones.",
-                    }
-                )
-            zones = asyncio.run(cf.list_zones())
-            return _json_response(
-                {"ok": True, "mode": "live", "zones_count": len(zones)}
-            )
-
         if path == "/api/mailboxes" and method == "GET":
             rows = db.query(Mailbox).order_by(Mailbox.created_at.desc()).all()
             return _json_response(
@@ -177,21 +227,6 @@ def _handle_api(request: flask.Request) -> flask.Response:
                     }
                     for m in rows
                 ]
-            )
-
-        if path == "/api/mailboxes/sync-instantly" and method == "POST":
-            inst = InstantlyAdapter(settings)
-            if not inst.is_live:
-                return _json_response(
-                    {
-                        "ok": False,
-                        "mode": "sandbox",
-                        "message": "Set INSTANTLY_API_KEY env var on Cloud Run to sync live accounts.",
-                    }
-                )
-            accounts = asyncio.run(inst.list_accounts())
-            return _json_response(
-                {"ok": True, "mode": "live", "accounts_count": len(accounts)}
             )
 
         return _json_response({"detail": f"Route not found: {method} {path}"}, 404)
