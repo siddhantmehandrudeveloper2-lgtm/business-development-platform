@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business development platform</title>
+<meta name="claude:search" content="Interactive prototype of an outbound business development platform. It shows filterable funnel and campaign analytics, a lead table with saved and AI-built lists, email list verification, a campaign builder with preflight checks and AI writing that drafts a different email for each lead, a reply inbox, a sales pipeline board, and a page to buy domains, create mailboxes and monitor warm-up. White, card-based operations dashboard with sample data; similar to a sales engagement or cold outreach CRM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Light-only. Layout idea: white left rail with icon nav, soft grey canvas, white elevated cards; summary first, drill-down behind a drawer. */
+:root{color-scheme:light;--bg:#f5f6fa;--panel:#fafbfd;--card:#ffffff;--ink:#0f172a;--muted:#64708a;--line:#e6e9f0;--accent:#4f46e5;--accent-2:#7c6cf6;--accent-soft:#eef0ff;--good:#0f8a55;--good-bg:#e6f6ee;--warn:#a1620a;--warn-bg:#fdf3dc;--crit:#c2362f;--crit-bg:#fdeceb;--info-bg:#f1f3f8;--shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px -14px rgba(15,23,42,.14);--display:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--body:"DM Sans","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 var(--body);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--card);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.brandmark{font:700 15px var(--display);padding:0 6px;line-height:1.25;display:flex;gap:10px;align-items:center;letter-spacing:-.01em}
+.logo{width:34px;height:34px;border-radius:10px;flex:none;background:linear-gradient(135deg,var(--accent-2),var(--accent));display:grid;place-items:center;box-shadow:0 6px 14px -6px rgba(79,70,229,.6)}
+.logo svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.navlabel{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 10px;margin-bottom:-8px}
+.brandmark small{display:block;font:400 12px var(--body);color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;color:#334155;text-decoration:none;font-weight:500;transition:background .15s,color .15s}
+.nav a svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.nav a:hover{background:var(--info-bg)}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav .count{margin-left:auto;font-size:12px;background:var(--crit-bg);color:var(--crit);border-radius:10px;padding:0 7px;font-weight:600}
+.railnote{margin-top:auto;font-size:12px;color:var(--muted);padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.main{padding:26px 32px 56px;min-width:0;max-width:1440px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.top h1{font-size:25px;font-weight:800;letter-spacing:-.025em}
+.top .sub{color:var(--muted);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;font-weight:500}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.sample{font-size:12px;font-weight:600;color:var(--warn);background:var(--warn-bg);border:1px solid #f3deb0;border-radius:999px;padding:3px 11px}
+.grid{display:grid;gap:14px}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.cols2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.stack{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0;box-shadow:var(--shadow)}
+.card h2{font-size:15.5px;font-weight:700;letter-spacing:-.01em;margin-bottom:2px}
+.card .hint{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+.tile{position:relative;overflow:hidden}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--accent-2),var(--accent));opacity:.85}
+.tile .label{color:var(--muted);font-size:12.5px;font-weight:500}
+.tile .num{font:800 28px/1.2 var(--display);letter-spacing:-.03em;margin:6px 0 3px}
+.tile .foot{font-size:12.5px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--info-bg);color:var(--muted);white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.good{background:var(--good-bg);color:var(--good)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.crit{background:var(--crit-bg);color:var(--crit)}.pill.info{background:var(--accent-soft);color:var(--accent)}
+.chip{display:inline-block;font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:6px;padding:0 6px;white-space:nowrap}
+.chip.capi{color:var(--capi)}.chip.eag{color:var(--eag)}.chip.plain{color:var(--muted);font-weight:500}
+.btn{border:1px solid #d9deea;background:var(--card);border-radius:10px;padding:7px 14px;cursor:pointer;font-weight:600;font-size:13.5px;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:border-color .15s,box-shadow .15s,transform .05s}
+.btn:active{transform:translateY(1px)}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:linear-gradient(180deg,#6a62f3,var(--accent));border-color:#4338ca;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 6px 14px -6px rgba(79,70,229,.7)}
+.btn.primary:hover{border-color:#3730a3;filter:brightness(1.05)}
+.btn.small{padding:4px 10px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
+.card .tablewrap{box-shadow:none}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap;background:var(--panel)}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--panel)}
+.who b{font-weight:600;display:block}.who span{color:var(--muted);font-size:12.5px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.filters input,.filters select,.field input,.field select,.field textarea{border:1px solid #d9deea;background:var(--card);border-radius:10px;padding:8px 11px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.filters input:focus,.filters select:focus,.field input:focus,.field select:focus,.field textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.filters input[type=search]{min-width:220px;flex:1}
+.bar{height:8px;border-radius:4px;background:var(--info-bg);overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-2),var(--accent));border-radius:4px}
+.funnel{display:grid;grid-template-columns:auto 1fr auto auto;gap:7px 10px;align-items:center}
+.funnel .bar{height:16px}.funnel .rate{color:var(--muted);font-size:12.5px;text-align:right}
+.attn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.attn li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.attn li:last-child{border-bottom:0}
+.attn .stripe{width:4px;align-self:stretch;border-radius:2px;background:var(--warn)}.attn .crit .stripe{background:var(--crit)}
+.attn a{color:var(--accent);font-weight:500;white-space:nowrap;margin-left:auto}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+svg text{fill:var(--muted);font:11px var(--body)}
+.stackbar{display:flex;height:18px;border-radius:5px;overflow:hidden;gap:2px}
+.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:12px;overflow-x:auto;padding-bottom:6px}
+.col{background:#eef0f6;border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.col h3{font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.col h3 span{color:var(--muted);font:500 12.5px var(--body)}
+.opp{background:var(--card);border:1px solid var(--line);border-radius:11px;box-shadow:0 1px 2px rgba(15,23,42,.05);padding:9px 10px;cursor:pointer;text-align:left;width:100%}
+.opp:hover{border-color:var(--muted)}
+.opp b{display:block;font-weight:600}.opp span{color:var(--muted);font-size:12.5px;display:block}
+.msg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.msg:last-child{border-bottom:0}.msg.done{opacity:.55}
+.msg q{display:block;color:var(--ink);quotes:none;margin:6px 0}
+.msg .act{color:var(--muted);font-size:12.5px}
+.scrim{position:fixed;inset:0;background:rgba(15,23,42,.38);backdrop-filter:blur(3px);display:none;z-index:20}
+.scrim.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(500px,100%);background:var(--card);border-left:1px solid var(--line);padding:24px;overflow-y:auto;box-shadow:-24px 0 48px -24px rgba(15,23,42,.25)}
+.modal{position:fixed;top:4vh;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 24px));max-height:92vh;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;overflow-y:auto;box-shadow:0 30px 70px -20px rgba(15,23,42,.35)}
+.xrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.xrow h2{font-size:18px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+.sect{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.sect h3{font-size:13px;margin-bottom:8px}
+.form2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:13px}
+.field input,.field select,.field textarea{font-weight:400;width:100%}
+.field textarea{min-height:92px;resize:vertical}
+.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.spark{display:flex;gap:2px;align-items:flex-end;height:22px}.spark i{width:4px;background:var(--accent);border-radius:1px;opacity:.35}.spark i.on{opacity:1}
+.field input[type=checkbox],.field input[type=time],.field input[type=number]{width:auto}
+.who{min-width:190px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.checks label{display:flex;align-items:center;gap:6px;font-weight:400}
+.step{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--panel)}
+.pre{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pre li{display:flex;gap:8px;align-items:baseline}
+.pre .mark{font-weight:700;width:38px;flex:none;font-size:12px}
+.pre .ok .mark{color:var(--good)}.pre .hold .mark{color:var(--warn)}.pre .fail .mark{color:var(--crit)}
+.draft{border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.draft summary{cursor:pointer;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.draft .in{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+.mail{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.mail b{display:block;margin-bottom:4px}.mail p{margin:0;white-space:pre-wrap}
+.modal .seg button{padding:8px 14px}
+.err{color:var(--crit);font-weight:500;min-height:1.4em}
+.note{font-size:12.5px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;box-shadow:0 16px 40px -12px rgba(15,23,42,.5);z-index:30;display:none;max-width:calc(100% - 32px)}
+.toast.show{display:block}
+@media (max-width:820px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 16px;gap:10px}
+ .nav{flex-direction:row;overflow-x:auto}.nav a{white-space:nowrap}.navlabel{display:none}
+ .railnote{display:none}.main{padding:16px}
+ .cols2{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+<div class="app">
+  <aside class="rail">
+    <div class="brandmark"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17l5-5 3 3 6-7"/><path d="M15 8h4v4"/></svg></span><span>Business development<small>Outbound operations</small></span></div>
+    <div class="navlabel">Workspace</div>
+    <nav class="nav" id="nav" aria-label="Work areas">
+      <a href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-3"/></svg>Analytics</a>
+      <a href="#leads"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 5.2a3 3 0 0 1 0 5.6M18 14.6c1.6.6 2.6 2 3 4.4"/></svg>Leads and lists</a>
+      <a href="#verification"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M9 12l2.2 2.2L15.2 10"/></svg>Verification</a>
+      <a href="#campaigns"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4L3 11l6 2.5L11.5 20 21 4z"/><path d="M9 13.5L21 4"/></svg>Campaigns</a>
+      <a href="#inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></svg>Inbox <span class="count" id="nav-inbox"></span></a>
+      <a href="#pipeline"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="7" rx="1.5"/></svg>Pipeline</a>
+      <a href="#infrastructure"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5L12 13l8.5-5.5"/></svg>Domains and mailboxes</a>
+    </nav>
+    <p class="railnote">Prototype built from the technical blueprint dated 17 December 2026. No provider is connected, so nothing is sent, bought or verified from this page.</p>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <div><h1 id="view-title">Overview</h1><div class="sub" id="view-sub"></div></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="sample" title="Every person, company and figure on this page is generated sample data">Sample data</span>
+      </div>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+<div class="scrim" id="scrim"><div id="overlay"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const usd=n=>"$"+Math.round(n).toLocaleString("en-US");
+const pct=(a,b)=>b?(100*a/b).toFixed(1)+"%":"n/a";
+const TODAY=new Date(Date.UTC(2026,11,17));
+const dstr=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const ago=n=>dstr(new Date(TODAY.getTime()-n*864e5));
+
+/* ---------- reference data ---------- */
+const BRANDS={capi:"Dr. CAPI",eag:"Eaglytics"};
+const STAGES=["Discovered","Verified & qualified","Contacted","Replied","Positive response","Meeting booked","Proposal sent","Closed won","Closed lost"];
+const OWNERS=["Aisha K.","Rohan M.","Lena B."];
+const SOURCES=["Apollo","CSV import","People Data Labs","Google Places","Hunter"];
+const STATUSES=["Valid","Catch-all","Unknown","Invalid","Not verified"];
+const LOCS=[["Dubai","AE"],["Abu Dhabi","AE"],["London","UK"],["Manchester","UK"],["Riyadh","SA"],["Berlin","DE"],["Munich","DE"],["Vienna","AT"],["New York","US"],["Austin","US"]];
+const FIRST=["Omar","Layla","Priya","Daniel","Sofia","Marcus","Hana","Tom","Nadia","Ethan","Mei","Lukas","Zara","Felix","Amira","Jonas","Chloe","Rahul","Elena","Sam","Noor","Oliver","Ines","Karim"];
+const LAST=["Haddad","Whitmore","Nair","Okafor","Lindqvist","Brandt","Castell","Rahimi","Sato","Doyle","Vasquez","Keller","Marchetti","Osei","Novak","Farouk","Hughes","Iyer","Weber","Laurent"];
+const CO_A=["Northpeak","Lumen","Saffron","Harbor","Kestrel","Juniper","Cobalt","Marlow","Vela","Onyx","Tamarind","Alder","Solace","Meridian","Cedar","Halcyon","Orchid","Brio","Zephyr","Larkspur","Ember","Quill","Astra","Fennel"];
+const TITLES=["Head of Growth","Marketing Director","Founder","CMO","Performance Marketing Lead","E-commerce Manager","Head of Data","COO"];
+const LISTDEFS=[
+ {id:"L1",name:"Shopify DTC, UAE & UK",brand:"capi",n:220,ind:"DTC e-commerce",co:["Skincare","Apparel","Home","Outdoor","Coffee","Goods"],locs:[0,1,2,3],tech:["Shopify","Meta Pixel","GA4","Klaviyo"],camp:"C1",live:true,type:"Dynamic"},
+ {id:"L2",name:"Aesthetic clinics, GCC",brand:"capi",n:130,ind:"Aesthetic clinic",co:["Aesthetics","Clinic","Derma","Medical Spa"],locs:[0,1,4],tech:["WordPress","Meta Pixel","GTM"],camp:"C2",live:true,type:"Static",places:true},
+ {id:"L3",name:"Online course creators",brand:"capi",n:90,ind:"Online education",co:["Academy","Learning","Institute","Masterclass"],locs:[2,8,9],tech:["GoHighLevel","Meta Pixel","GA4"],camp:"C3",live:true,type:"Static"},
+ {id:"L4",name:"Supplements brands, US",brand:"capi",n:80,ind:"Supplements",co:["Nutrition","Labs","Wellness","Vitality"],locs:[8,9],tech:["Shopify","Meta Pixel","Klaviyo"],camp:null,live:false,type:"Dynamic"},
+ {id:"L5",name:"Multi-channel retailers, 50 to 500 staff",brand:"eag",n:170,ind:"Multi-channel retail",co:["Retail Group","Stores","Outfitters","Markets"],locs:[0,2,3,8],tech:["Shopify Plus","GA4","HubSpot","Looker Studio"],camp:"C4",live:true,type:"Dynamic"},
+ {id:"L6",name:"SaaS on HubSpot + GA4",brand:"eag",n:140,ind:"B2B SaaS",co:["Software","Cloud","Systems","HQ"],locs:[2,5,8,9],tech:["HubSpot","GA4","Segment","BigQuery"],camp:"C5",live:true,type:"Static"},
+ {id:"L7",name:"Retail groups, DACH",brand:"eag",n:70,ind:"Multi-channel retail",co:["Handel","Retail","Haus","Stores"],locs:[5,6,7],tech:["Shopware","GA4","Salesforce"],camp:null,live:false,type:"Static"}
+];
+const DOMAINS=[
+ {d:"drcapi-audit.example",brand:"capi",renew:76,spf:1,dkim:1,dmarc:1,box:4},
+ {d:"trydrcapi.example",brand:"capi",renew:23,spf:1,dkim:1,dmarc:1,box:3},
+ {d:"drcapi-team.example",brand:"capi",renew:141,spf:1,dkim:1,dmarc:0,box:3},
+ {d:"eaglytics-data.example",brand:"eag",renew:203,spf:1,dkim:1,dmarc:1,box:4},
+ {d:"geteaglytics.example",brand:"eag",renew:98,spf:1,dkim:1,dmarc:1,box:3},
+ {d:"eaglytics-team.example",brand:"eag",renew:310,spf:1,dkim:0,dmarc:1,box:3}
+];
+const BOXNAMES=["aisha","rohan","lena","sam"];
+const BOXFLAGS={5:["Warming","Warm-up in progress"],8:["Paused","Bounce trend above threshold"],9:["Monitoring","DMARC record missing on domain"],12:["Warming","Warm-up in progress"],15:["Paused","Provider sending restriction"],18:["Disconnected","OAuth token expired, reconnect needed"],19:["Monitoring","DKIM pending on domain"]};
+const MAILBOXES=[];
+DOMAINS.forEach(dm=>{for(let i=0;i<dm.box;i++){const k=MAILBOXES.length,f=BOXFLAGS[k]||["Ready",""];
+ MAILBOXES.push({id:"M"+(k+1),addr:BOXNAMES[i]+"@"+dm.d,brand:dm.brand,domain:dm.d,provider:"Google Workspace",status:f[0],reason:f[1],cap:f[0]==="Ready"?30:f[0]==="Paused"||f[0]==="Disconnected"?0:12,warm:{day:f[0]==="Ready"?21:k===5?9:k===12?14:k===8||k===15?12:21,on:f[0]==="Warming"},bounce:f[0]==="Paused"&&k===8?6.4:(0.6+((k*37)%17)/10)})}});
+
+const SEQ={
+ capi:[
+  {day:0,subject:"{{company}}: one thing I noticed in your Meta tracking",body:"Hi {{first_name}},\n\nI ran a public, read-only check of {{company_domain}} and noticed {{observed_finding}}.\n\nI can't see your server-side setup from outside, so this may already be handled. If it isn't, I can send a short written audit with the evidence. Would that be useful?\n\nSid, Dr. CAPI"},
+  {day:4,subject:"Re: {{company}} tracking check",body:"Hi {{first_name}},\n\nFollowing up with the screenshot from the check: {{evidence_url}}.\n\nHappy to walk through it in 15 minutes, or just send the notes if you prefer."},
+  {day:9,subject:"Closing the loop",body:"Hi {{first_name}},\n\nLast note from me. If tracking accuracy becomes a priority later, the audit offer stands. Reply \"not now\" and I'll stop here."}],
+ eag:[
+  {day:0,subject:"{{company}}: reporting across {{tool_1}} and {{tool_2}}",body:"Hi {{first_name}},\n\n{{company}} appears to run {{tool_1}}, {{tool_2}} and {{tool_3}}. Teams with that mix often reconcile numbers by hand each week.\n\nIf that is true for you, I can share how we would bring them into one reporting layer. Worth a short call?\n\nSid, Eaglytics"},
+  {day:4,subject:"Re: {{company}} reporting",body:"Hi {{first_name}},\n\nA one-page outline of the consolidated model is here: {{evidence_url}}. Glad to adapt it to your stack."},
+  {day:9,subject:"Closing the loop",body:"Hi {{first_name}},\n\nLast note from me. If reporting consolidation comes up later, I'm easy to reach."}]
+};
+const CAMPS0=[
+ {id:"C1",name:"Shopify Tracking Audit",brand:"capi",objective:"Book tracking audit calls",list:"L1",state:"active",bounces:3},
+ {id:"C2",name:"Clinic Lead Tracking Review",brand:"capi",objective:"Offer a lead-form tracking review",list:"L2",state:"active",bounces:2},
+ {id:"C3",name:"Course Funnel Attribution",brand:"capi",objective:"Book attribution audit calls",list:"L3",state:"paused",bounces:6,reason:"Bounce rate above the 5% stop threshold"},
+ {id:"C4",name:"Fragmented Reporting Audit",brand:"eag",objective:"Book reporting consolidation calls",list:"L5",state:"active",bounces:3},
+ {id:"C5",name:"HubSpot + GA4 Consolidation",brand:"eag",objective:"Book data stack reviews",list:"L6",state:"completed",bounces:2},
+ {id:"C6",name:"Retail Data Stack Review",brand:"eag",objective:"Book data stack reviews",list:"L7",state:"approved",bounces:0},
+ {id:"C7",name:"Supplements Server-Side Offer",brand:"capi",objective:"Offer a server-side tracking audit",list:"L4",state:"draft",bounces:0}
+];
+const defaultSenders=()=>MAILBOXES.filter(m=>m.status==="Ready").slice(0,3).map(m=>m.id);
+const BRIEFS=["Opening email. Ask one question based on what is known about their role, company and tools, then make the offer.","Follow-up. Bring one new angle that the first email did not use, and keep it short.","Closing note. Two or three sentences, leave the door open, no pressure."];
+const AI0={offer:"",tone:"Direct",words:"90",cta:"Offer a short written audit",sender:"Sid",signals:["Role","Industry","Tech stack"]};
+const withBriefs=steps=>steps.map((s,i)=>Object.assign({brief:BRIEFS[Math.min(i,2)]},s));
+const newCamp=(o)=>Object.assign({tz:"Asia/Dubai",days:["Mon","Tue","Wed","Thu"],start:"09:00",end:"16:30",senders:defaultSenders(o.brand),steps:withBriefs(JSON.parse(JSON.stringify(SEQ[o.brand]))),bounces:0,mode:"template",ai:JSON.parse(JSON.stringify(AI0))},o);
+
+/* ---------- state ---------- */
+const KEY="bdp.v1";
+let state={ws:"all",campaigns:CAMPS0.map(newCamp),lists:[],stage:{},handled:{},draft:null,seq:8,verify:{},drafts:{}};
+function load(saved){
+  let s=saved&&saved.campaigns?saved:null;
+  if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+  if(s&&Array.isArray(s.campaigns))state=Object.assign(state,s);
+  state.campaigns.forEach(c=>{if(c.state==="synchronizing")c.state="active";c.name=c.name.replace(/^(Dr\. CAPI|Eaglytics) - /,"")});
+  if(Array.isArray(state.boxes))MAILBOXES.splice(0,MAILBOXES.length,...state.boxes);
+  if(Array.isArray(state.domains))DOMAINS.splice(0,DOMAINS.length,...state.domains);
+  MAILBOXES.forEach(m=>{if(!m.warm)m.warm={day:21,on:false}});
+  DOMAINS.forEach(d=>{if(!d.status)d.status="Active"});
+  state.boxes=MAILBOXES;state.domains=DOMAINS;state.verify=state.verify||{};state.drafts=state.drafts||{};
+  state.campaigns.concat(state.draft?[state.draft]:[]).forEach(c=>{c.mode=c.mode||"template";c.ai=Object.assign(JSON.parse(JSON.stringify(AI0)),c.ai||{});c.steps=withBriefs(c.steps||[])});
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+/* ---------- sample leads (seeded, so they are the same on every load) ---------- */
+let LEADS=[];
+function build(){
+  let seed=20261217;const r=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
+  const pick=a=>a[Math.floor(r()*a.length)];
+  const wpick=(items,w)=>{let t=r()*w.reduce((a,b)=>a+b,0);for(let i=0;i<items.length;i++){t-=w[i];if(t<0)return items[i]}return items[0]};
+  let n=0;
+  for(const L of LISTDEFS){for(let i=0;i<L.n;i++){
+    n++;const first=pick(FIRST),last=pick(LAST),company=pick(CO_A)+" "+pick(L.co);
+    const domain=company.toLowerCase().replace(/[^a-z]+/g,"")+".example",loc=LOCS[pick(L.locs)];
+    const stage=L.live?wpick(STAGES,[6,20,66.3,4,1.2,1.2,0.7,0.4,0.2]):wpick(STAGES,[45,55]);
+    const si=STAGES.indexOf(stage);
+    const email=si>=1?"Valid":wpick(["Not verified","Catch-all","Unknown","Invalid"],[4,3,1.5,1.5]);
+    const vdays=email==="Not verified"?null:si>=2?Math.round(3+r()*60):(r()<0.14?Math.round(61+r()*40):Math.round(1+r()*45));
+    const emc=email==="Valid"?Math.round(85+r()*14):email==="Catch-all"?Math.round(40+r()*20):email==="Unknown"?Math.round(20+r()*25):email==="Invalid"?Math.round(r()*10):null;
+    const week=si>=2?Math.floor(r()*12):null;
+    const supp=stage==="Replied"&&r()<0.2?"Opted out":stage==="Contacted"&&r()<0.018?"Hard bounce":null;
+    LEADS.push({id:"P"+String(n).padStart(4,"0"),first,last,title:pick(TITLES),company,domain,industry:L.ind,city:loc[0],country:loc[1],
+      employees:pick(["11-50","51-200","201-500","501-1,000"]),source:wpick(SOURCES,L.places?[30,15,8,40,7]:[55,18,10,3,14]),brand:L.brand,list:L.id,camp:si>=2?L.camp:null,
+      email,vdays,idc:Math.round(62+r()*36),emc,fit:Math.min(98,Math.round(38+r()*45+si*3)),stage,owner:pick(OWNERS),tech:L.tech.filter(()=>r()<0.8),
+      suppressed:supp,week,rweek:week==null?null:Math.min(11,week+Math.floor(r()*3)),
+      value:L.brand==="capi"?Math.round((1500+r()*4500)/100)*100:Math.round((4000+r()*14000)/500)*500,xdays:Math.round(10+r()*80)});
+  }}
+  for(const id in state.stage){const l=LEADS.find(x=>x.id===id);if(l)l.stage=state.stage[id]}
+  for(const id in state.verify){const l=LEADS.find(x=>x.id===id);if(l){l.email=state.verify[id].email;l.emc=state.verify[id].emc;l.vdays=0}}
+}
+const reach=l=>l.stage==="Closed lost"?6:STAGES.indexOf(l.stage);
+const stale=l=>l.vdays!=null&&l.vdays>60;
+const eligible=l=>l.email==="Valid"&&!l.suppressed&&!stale(l);
+const whyNot=l=>l.suppressed?l.suppressed+", suppressed across workspaces":l.email==="Not verified"?"Email not verified yet":l.email==="Catch-all"?"Catch-all, held for review":l.email==="Unknown"?"Unknown result, retry or use a second verifier":l.email==="Invalid"?"Invalid email, blocked":stale(l)?"Verified "+l.vdays+" days ago, reverify before enrolling":"";
+const inWs=()=>true;
+const needVerify=l=>l.email==="Not verified"||stale(l)||(l.email==="Unknown"&&!state.verify[l.id]);
+const wsLeads=()=>LEADS.filter(inWs);
+const allLists=()=>LISTDEFS.concat(state.lists);
+const listLeads=id=>{const u=state.lists.find(x=>x.id===id);return u?LEADS.filter(l=>u.members.includes(l.id)):LEADS.filter(l=>l.list===id)};
+const listName=id=>{const l=allLists().find(x=>x.id===id);return l?l.name:"(list removed)"};
+function metrics(c){const ls=LEADS.filter(l=>l.camp===c.id);const contacted=ls.length;
+  return {contacted,sent:Math.round(contacted*2.3),replies:ls.filter(l=>reach(l)>=3).length,positive:ls.filter(l=>reach(l)>=4).length,meetings:ls.filter(l=>reach(l)>=5).length,
+    optouts:ls.filter(l=>l.suppressed==="Opted out").length,bounces:contacted?c.bounces:0}}
+function inboxItems(){
+  const cats=["Needs details","Not now","Not interested","Out of office","Unsubscribe","Wrong person","Uncertain"];
+  return wsLeads().filter(l=>["Replied","Positive response","Meeting booked"].includes(l.stage)).slice(0,16).map((l,i)=>{
+    const cat=l.stage==="Replied"?(l.suppressed==="Opted out"?"Unsubscribe":cats[i%cats.length]):"Interested / meeting requested";return {l,cat}});
+}
+const REPLY={
+ "Interested / meeting requested":["Yes, send the audit over. Could we talk Tuesday or Wednesday afternoon?","good","Notify owner, create opportunity, draft a scheduling reply","Create opportunity"],
+ "Needs details":["What exactly would you need access to, and what does it cost?","info","Draft a response with the relevant details for approval","Draft reply"],
+ "Not now":["We're mid-replatform. Try me again in February.","warn","Create a follow-up task for the date given","Create follow-up task"],
+ "Not interested":["Thanks, but we have this covered in-house.","","Stop the sequence","Stop sequence"],
+ "Out of office":["I'm away until 4 January with limited email access.","","Check the return date and policy before following up","Snooze until return"],
+ "Unsubscribe":["Please remove me from your list.","crit","Stop and add to the suppression list for both workspaces","Confirm suppression"],
+ "Wrong person":["I don't handle this any more, you'd want our marketing lead.","warn","Stop the sequence and review the contact","Review contact"],
+ "Uncertain":["Is this about the invoice from last month?","warn","Manual review","Review manually"]
+};
+
+/* ---------- small renderers ---------- */
+const brandChip=()=>"";
+const statusPill=s=>`<span class="pill ${({Valid:"good","Catch-all":"warn",Unknown:"warn",Invalid:"crit"})[s]||""}">${s}</span>`;
+const statePill=s=>`<span class="pill ${({active:"good",approved:"info",synchronizing:"info",paused:"warn",failed:"crit"})[s]||""}">${s[0].toUpperCase()+s.slice(1)}</span>`;
+const boxPill=s=>`<span class="pill ${({Ready:"good",Warming:"info",Monitoring:"warn",Paused:"crit",Disconnected:"crit"})[s]||""}">${s}</span>`;
+const tile=(label,num,foot)=>`<div class="card tile"><div class="label">${label}</div><div class="num">${num}</div><div class="foot">${foot||""}</div></div>`;
+const meter=(v,color)=>`<div class="bar" role="img" aria-label="${v} of 100"><i style="width:${v}%;${color?"background:"+color:""}"></i></div>`;
+function niceMax(v){if(v<=4)return 4;if(v<=8)return 8;const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p}
+const WEEKS=Array.from({length:12},(_,i)=>{const d=new Date(TODAY.getTime()-(11-i)*7*864e5-3*864e5);return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"})});
+function chart(series,kind,labels){
+  const W=640,H=190,L=34,R=14,T=16,B=26,max=niceMax(Math.max(1,...series.flatMap(s=>s.v))),iw=W-L-R,ih=H-T-B,n=labels.length;
+  const y=v=>T+ih-(v/max)*ih,x=i=>L+(i+0.5)*(iw/n);
+  let g="";for(let k=0;k<=4;k++){const v=max*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`}
+  labels.forEach((w,i)=>{if(n<=6||i%2===1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${w}</text>`});
+  if(kind==="bar"){const bw=Math.min(46,iw/n*0.62);series[0].v.forEach((v,i)=>{g+=`<rect x="${x(i)-bw/2}" y="${y(v)}" width="${bw}" height="${Math.max(0,T+ih-y(v))}" rx="3" fill="${series[0].c}"><title>Week of ${labels[i]}: ${v}</title></rect>`})}
+  else series.forEach(s=>{const pts=s.v.map((v,i)=>x(i)+","+y(v)).join(" ");
+    g+=`<polyline points="${pts}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round"/>`;
+    s.v.forEach((v,i)=>{g+=`<circle cx="${x(i)}" cy="${y(v)}" r="${i===n-1?4:2.5}" fill="${s.c}"><title>${s.name}, week of ${labels[i]}: ${v}</title></circle>`})});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(series.map(s=>s.name).join(" and "))} per week, last ${n} weeks">${g}</svg>`;
+}
+
+/* ---------- views ---------- */
+const VIEWS={overview:["Analytics","Filter by campaign, list, source, owner and period"],verification:["Verification","Check lists before sending so they don't bounce"],leads:["Leads and lists","Master prospect records, verification state and saved lists"],campaigns:["Campaigns","Draft, approve, launch and monitor sequences"],inbox:["Inbox","Classified replies with the next action for each"],pipeline:["Pipeline","Opportunities from reply to close"],infrastructure:["Domains and mailboxes","Buy domains, create mailboxes, start and monitor warm-up"]};
+const ui={prev:null,wbusy:null,openDraft:null,an:{camp:"",list:"",source:"",owner:"",weeks:"12"},ai:{prompt:""},dq:"",vbusy:null,vlast:null,q:"",source:"",status:"",stage:"",list:"",sort:"fit",page:0,sel:new Set()};
+
+function vOverview(){
+  const A=ui.an,camp=state.campaigns.find(c=>c.id===A.camp);
+  let ls=camp?listLeads(camp.list):LEADS.slice();
+  if(A.list){const ids=new Set(listLeads(A.list).map(l=>l.id));ls=ls.filter(l=>ids.has(l.id))}
+  ls=ls.filter(l=>(!A.source||l.source===A.source)&&(!A.owner||l.owner===A.owner));
+  const N=+A.weeks||12,from=12-N,labels=WEEKS.slice(from);
+  const u=ls.length,valid=ls.filter(l=>l.email==="Valid").length,verified=ls.filter(l=>l.email!=="Not verified").length;
+  const con=ls.filter(l=>reach(l)>=2&&l.week!=null&&l.week>=from&&(!camp||l.camp===camp.id)),pos=con.filter(l=>reach(l)>=4),meet=con.filter(l=>reach(l)>=5);
+  const open=con.filter(l=>l.stage==="Meeting booked"||l.stage==="Proposal sent"),won=con.filter(l=>l.stage==="Closed won");
+  const funnel=STAGES.slice(0,8).map((s,i)=>[s,(i<2?ls:con).filter(l=>reach(l)>=i&&!(i===7&&l.stage==="Closed lost")).length]);
+  const camps=state.campaigns,inbox=inboxItems().filter(x=>!state.handled[x.l.id]).length;
+  const attn=[];
+  if(inbox)attn.push(["crit",`${inbox} replies waiting for an action`,"inbox","Open inbox"]);
+  camps.filter(c=>c.state==="paused").forEach(c=>attn.push(["crit",`${esc(c.name)} is paused: ${esc(c.reason||"paused manually")}`,"campaigns","Review"]));
+  const badBox=MAILBOXES.filter(m=>m.status==="Paused"||m.status==="Disconnected").length;
+  if(badBox)attn.push(["crit",`${badBox} mailboxes paused or disconnected`,"infrastructure","Check health"]);
+  const drafts=camps.filter(c=>c.state==="draft").length,appr=camps.filter(c=>c.state==="approved").length;
+  if(drafts)attn.push(["warn",`${drafts} campaign${drafts>1?"s":""} in draft, copy not approved`,"campaigns","Approve"]);
+  if(appr)attn.push(["warn",`${appr} approved campaign${appr>1?"s":""} not launched`,"campaigns","Launch"]);
+  const nv=LEADS.filter(l=>needVerify(l)&&reach(l)<2).length,ca=LEADS.filter(l=>l.email==="Catch-all").length;
+  if(nv)attn.push(["warn",`${nv} leads need verification before they can be enrolled`,"verification","Verify"]);
+  if(ca)attn.push(["warn",`${ca} catch-all emails held for review`,"verification","Review"]);
+  DOMAINS.filter(d=>d.status==="Active"&&d.renew<=30).forEach(d=>attn.push(["warn",`${esc(d.d)} renews in ${d.renew} days`,"infrastructure","See domains"]));
+  const wk=(arr,key)=>{const v=Array(12).fill(0);arr.forEach(l=>{if(l[key]!=null)v[l[key]]++});return v.slice(from)};
+  const src=SOURCES.map(s=>{const a=ls.filter(l=>l.source===s),c=con.filter(l=>l.source===s);return [s,a.length,a.filter(l=>l.email==="Valid").length,c.length,c.filter(l=>reach(l)>=4).length,c.filter(l=>reach(l)>=5).length]}).filter(s=>s[1]);
+  const vcol={Valid:"var(--good)","Catch-all":"var(--warn)",Unknown:"var(--muted)",Invalid:"var(--crit)","Not verified":"var(--line)"};
+  const vcount=STATUSES.map(s=>[s,ls.filter(l=>l.email===s).length]);
+  const sel=(id,cur,first,opts)=>`<select id="${id}" aria-label="${first}">${opt("",first,cur)}${opts.map(o=>opt(o[0],o[1],cur)).join("")}</select>`;
+  const filtered=A.camp||A.list||A.source||A.owner||A.weeks!=="12";
+  return `<div class="stack">
+  <div class="filters" style="margin:0">
+   ${sel("a-camp",A.camp,"All campaigns",state.campaigns.map(c=>[c.id,c.name]))}
+   ${sel("a-list",A.list,"All lists",allLists().map(l=>[l.id,l.name]))}
+   ${sel("a-source",A.source,"All sources",SOURCES.map(s=>[s,s]))}
+   ${sel("a-owner",A.owner,"All owners",OWNERS.map(s=>[s,s]))}
+   <select id="a-weeks" aria-label="Period">${opt("12","Last 12 weeks",A.weeks)}${opt("8","Last 8 weeks",A.weeks)}${opt("4","Last 4 weeks",A.weeks)}</select>
+   <button class="btn" data-act="an-reset"${filtered?"":" disabled"}>Reset filters</button>
+  </div>
+  <div class="grid tiles">
+   ${tile("Unique leads",fmt(u),`${fmt(ls.filter(eligible).length)} eligible to contact`)}
+   ${tile("Verified valid",pct(valid,verified),`${fmt(valid)} of ${fmt(verified)} verified`)}
+   ${tile("Unique contacted",fmt(con.length),`${N} weeks to 17 Dec 2026`)}
+   ${tile("Positive reply rate",pct(pos.length,con.length),`${pos.length} positive of ${fmt(con.length)} contacted`)}
+   ${tile("Meeting rate",pct(meet.length,con.length),`${meet.length} meetings booked`)}
+   ${tile("Open pipeline",usd(open.reduce((t,l)=>t+l.value,0)),`${open.length} open, ${won.length} won (${usd(won.reduce((t,l)=>t+l.value,0))})`)}
+  </div>
+  <div class="grid cols2">
+   <div class="card"><h2>Funnel</h2><p class="hint">Leads that reached each stage. Rate is against the stage above. Contacted and later follow the period filter.</p>
+    <div class="funnel">${funnel.map((f,i)=>`<span>${f[0]}</span><div class="bar"><i style="width:${100*f[1]/Math.max(1,funnel[0][1])}%"></i></div><b>${fmt(f[1])}</b><span class="rate">${i?pct(f[1],funnel[i-1][1]):""}</span>`).join("")}</div></div>
+   <div class="card"><h2>Needs attention</h2><p class="hint">Across everything, whatever the filters above.</p>
+    <ul class="attn">${attn.length?attn.map(a=>`<li class="${a[0]}"><span class="stripe"></span><span>${a[1]}</span><a href="#${a[2]}">${a[3]}</a></li>`).join(""):"<li>Nothing is blocked right now.</li>"}</ul></div>
+  </div>
+  <div class="grid cols2">
+   <div class="card"><h2>Unique contacted per week</h2><p class="hint">First email in a sequence, by week sent.</p>${chart([{name:"Unique contacted",v:wk(con,"week"),c:"var(--accent)"}],"bar",labels)}</div>
+   <div class="card"><h2>Positive replies and meetings per week</h2><p class="hint">Open rate is left out on purpose: it is directional, not an outcome.</p>${chart([{name:"Positive replies",v:wk(pos,"rweek"),c:"var(--accent)"},{name:"Meetings booked",v:wk(meet,"rweek"),c:"var(--good)"}],"line",labels)}
+    <div class="legend"><span><i style="background:var(--accent)"></i>Positive replies</span><span><i style="background:var(--good)"></i>Meetings booked</span></div></div>
+  </div>
+  <div class="grid cols2">
+   <div class="card"><h2>Source quality</h2><p class="hint">Which providers produce leads that verify and convert.</p>
+    <div class="tablewrap" style="border:0"><table><thead><tr><th>Source</th><th class="n">Leads</th><th class="n">Valid</th><th class="n">Contacted</th><th class="n">Positive rate</th><th class="n">Meetings</th></tr></thead>
+    <tbody>${src.map(s=>`<tr><td>${s[0]}</td><td class="n">${fmt(s[1])}</td><td class="n">${pct(s[2],s[1])}</td><td class="n">${fmt(s[3])}</td><td class="n">${pct(s[4],s[3])}</td><td class="n">${s[5]}</td></tr>`).join("")||'<tr><td colspan="6">No leads match these filters.</td></tr>'}</tbody></table></div></div>
+   <div class="card"><h2>Email verification</h2><p class="hint">Only valid emails are eligible. Catch-all and unknown stay on hold.</p>
+     <div class="stackbar" role="img" aria-label="Email verification breakdown">${vcount.filter(v=>v[1]).map(v=>`<span style="flex:${v[1]};background:${vcol[v[0]]}" title="${v[0]}: ${v[1]}"></span>`).join("")}</div>
+     <div class="legend">${vcount.map(v=>`<span><i style="background:${vcol[v[0]]}"></i>${v[0]} ${fmt(v[1])}</span>`).join("")}</div>
+     <p style="margin:12px 0 0"><a href="#verification" style="color:var(--accent);font-weight:500">Open verification</a></p></div>
+  </div></div>`;
+}
+
+function filteredLeads(){
+  const q=ui.q.trim().toLowerCase();
+  let ls=ui.list?listLeads(ui.list).filter(inWs):wsLeads();
+  ls=ls.filter(l=>(!q||(l.first+" "+l.last+" "+l.company+" "+l.title+" "+l.city).toLowerCase().includes(q))&&(!ui.source||l.source===ui.source)&&(!ui.status||(ui.status==="Eligible"?eligible(l):ui.status==="Stale"?stale(l):ui.status==="Suppressed"?!!l.suppressed:l.email===ui.status))&&(!ui.stage||l.stage===ui.stage));
+  const k=ui.sort;return ls.sort((a,b)=>k==="name"?(a.first+a.last).localeCompare(b.first+b.last):k==="company"?a.company.localeCompare(b.company):b.fit-a.fit);
+}
+const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(l)}</option>`;
+/* AI list builder: Claude (or a keyword fallback) turns a description into filters over the lead table */
+const AI_FIELDS={industries:[...new Set(LISTDEFS.map(l=>l.ind))],countries:[...new Set(LOCS.map(l=>l[1]))],cities:LOCS.map(l=>l[0]),titles:TITLES,tech:[...new Set(LISTDEFS.flatMap(l=>l.tech))],employees:["11-50","51-200","201-500","501-1,000"]};
+const AI_LABEL={industries:"Industry",countries:"Country",cities:"City",titles:"Title",tech:"Uses",employees:"Employees"};
+const LEADKEY={industries:"industry",countries:"country",cities:"city",titles:"title",employees:"employees"};
+function cleanCrit(c){c=c||{};const o={name:String(c.name||"").slice(0,60),min_fit:Math.max(0,Math.min(100,parseInt(c.min_fit,10)||0)),only_eligible:!!c.only_eligible};
+  for(const k in AI_FIELDS)o[k]=Array.isArray(c[k])?AI_FIELDS[k].filter(v=>c[k].some(x=>String(x).toLowerCase()===v.toLowerCase())):[];return o}
+const critEmpty=c=>!c.min_fit&&!c.only_eligible&&Object.keys(AI_FIELDS).every(k=>!c[k].length);
+function matchCrit(c){return LEADS.filter(l=>Object.keys(LEADKEY).every(k=>!c[k].length||c[k].includes(l[LEADKEY[k]]))&&(!c.tech.length||c.tech.some(t=>l.tech.includes(t)))&&l.fit>=c.min_fit&&(!c.only_eligible||eligible(l)))}
+const KW=[
+ ["industries","DTC e-commerce",/\b(dtc|d2c|e-?commerce|online stores?|shopify (stores?|brands?))\b/],["industries","Aesthetic clinic",/\b(clinics?|aesthetics?|derma\w*|med(ical)? spas?)\b/],
+ ["industries","Online education",/\b(courses?|education|coach\w*|academ\w+)\b/],["industries","Supplements",/\b(supplements?|nutrition|wellness)\b/],
+ ["industries","Multi-channel retail",/\b(retail\w*|multi-?channel)\b/],["industries","B2B SaaS",/\b(saas|software)\b/],
+ ["countries","AE",/\b(uae|emirates|gcc|gulf)\b/],["countries","SA",/\b(saudi|ksa|gcc|gulf)\b/],["countries","UK",/\b(uk|united kingdom|britain|british)\b/],
+ ["countries","DE",/\b(germany|german|dach)\b/],["countries","AT",/\b(austria|dach)\b/],["countries","US",/\b(usa|united states|america\w*)\b/],
+ ["titles","Founder",/\bfounders?\b/],["titles","CMO",/\b(cmos?|marketing (leaders?|heads?))\b/],["titles","Marketing Director",/\bmarketing (directors?|leaders?|heads?)\b/],
+ ["titles","Head of Growth",/\b(growth|marketing leaders?)\b/],["titles","Performance Marketing Lead",/\b(performance|paid (media|social)|media buyers?)\b/],
+ ["titles","E-commerce Manager",/\be-?commerce managers?\b/],["titles","Head of Data",/\b(data|analytics) (heads?|leads?|leaders?)\b|\bhead of data\b/],["titles","COO",/\b(coos?|operations)\b/],
+ ["employees","11-50",/\bsmall\b/],["employees","201-500",/\bmid-?(size|sized|market)\b/],["employees","501-1,000",/\b(large|enterprise)\b/]];
+function localParse(p){const t=p.toLowerCase(),c={industries:[],countries:[],cities:[],titles:[],tech:[],employees:[]};
+  KW.forEach(([k,v,re])=>{if(re.test(t)&&!c[k].includes(v))c[k].push(v)});
+  if(/\bUS\b/.test(p)&&!c.countries.includes("US"))c.countries.push("US");
+  AI_FIELDS.cities.forEach(v=>{if(t.includes(v.toLowerCase()))c.cities.push(v)});
+  AI_FIELDS.tech.forEach(v=>{if(t.includes(v.toLowerCase()))c.tech.push(v)});
+  const m=t.match(/fit\D{0,14}(\d{2})/);c.min_fit=m?+m[1]:/\bhigh[- ]fit\b/.test(t)?70:0;
+  c.only_eligible=/\b(eligible|verified|valid)\b/.test(t);c.name=p.trim().split(/\s+/).slice(0,6).join(" ");return c}
+const AIPROMPT=`You convert a description of a sales prospecting audience into filters over a lead database. Reply with one JSON object and nothing else. Keys: "name" (a short list name, at most 6 words), "industries", "countries", "cities", "titles", "tech", "employees" (arrays; use only the allowed values below, pick every value that fits, and use an empty array when the description does not constrain that field), "min_fit" (integer 0 to 100, 0 if not stated; "high fit" means 70), "only_eligible" (true only if the description asks for verified, valid or ready-to-contact leads). Allowed values: ${JSON.stringify(AI_FIELDS)}. Country codes: AE United Arab Emirates, SA Saudi Arabia, UK, DE Germany, AT Austria, US. Description: `;
+const samplePromise=(window.claude&&window.claude.use?Promise.resolve(window.claude.use("sample")):Promise.resolve(null)).catch(()=>null);
+async function runAI(){
+  const p=($("#ai-prompt")?$("#ai-prompt").value:ui.ai.prompt).trim();
+  if(!p){ui.ai={prompt:"",err:"Describe the audience first."};drawAI();return}
+  ui.ai={prompt:p,busy:true};drawAI();
+  let crit=null,via="keyword matching, because Claude was not available in this view";
+  try{const s=await Promise.race([samplePromise,new Promise(r=>setTimeout(()=>r(null),3000))]);
+    if(s){crit=cleanCrit(await s.json(AIPROMPT+JSON.stringify(p),{modelTier:"quick"}));via="Claude"}}catch(e){crit=null}
+  if(!crit||critEmpty(crit))crit=cleanCrit(localParse(p));
+  ui.ai={prompt:p,crit,via};drawAI();
+}
+function drawAI(){
+  const box=$("#ai-out");if(!box)return;const a=ui.ai;
+  if(a.busy){box.innerHTML='<p class="note">Reading your description…</p>';return}
+  if(a.err){box.innerHTML=`<p class="err">${esc(a.err)}</p>`;return}
+  if(!a.crit){box.innerHTML="";return}
+  const c=a.crit;
+  if(critEmpty(c)){box.innerHTML='<p class="err">No filters recognised. Name an industry, country, job title or tool, for example "founders of Shopify brands in the UAE".</p>';return}
+  const chips=Object.keys(AI_FIELDS).flatMap(k=>c[k].map(v=>`<span class="chip plain">${AI_LABEL[k]}: ${esc(v)}</span>`));
+  if(c.min_fit)chips.push(`<span class="chip plain">Fit score ${c.min_fit}+</span>`);if(c.only_eligible)chips.push('<span class="chip plain">Eligible to contact only</span>');
+  const m=matchCrit(c).sort((x,y)=>y.fit-x.fit),el=m.filter(eligible).length;
+  box.innerHTML=`<div class="sect" style="margin-top:4px"><h3>Filters, interpreted by ${a.via}</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${chips.join("")}</div>
+   <p style="margin:10px 0"><b>${fmt(m.length)}</b> leads match, ${fmt(el)} eligible to contact now${m.length-el?`, ${fmt(m.length-el)} need verification or are on hold`:""}.</p>
+   ${m.length?`<div class="tablewrap"><table><thead><tr><th>Contact</th><th>Company</th><th>Email</th><th class="n">Fit</th></tr></thead><tbody>${m.slice(0,5).map(l=>`<tr><td class="who"><b>${esc(l.first+" "+l.last)}</b><span>${esc(l.title)}</span></td><td class="who"><b>${esc(l.company)}</b><span>${l.city}, ${l.country} · ${l.industry}</span></td><td>${statusPill(l.email)}</td><td class="n">${l.fit}</td></tr>`).join("")}</tbody></table></div>
+   <p class="note">Top 5 by fit score of ${fmt(m.length)}.</p>
+   <div class="inline"><label class="field" style="flex:1;min-width:220px">List name<input id="ai-name" value="${esc(c.name||"AI-built list")}"></label><button class="btn primary" data-act="ai-save">Save as list</button></div>`:'<p class="note">Nothing matches. Loosen the description and try again.</p>'}</div>`;
+}
+function vLeads(){
+  const lists=allLists();
+  return `<div class="stack">
+  <div class="card"><h2>Build a list with AI</h2><p class="hint">Describe the audience in plain words. The description is turned into filters over the lead database, and you review the matches before saving.</p>
+   <form id="ai-form" class="stack" style="gap:8px"><label class="field">Who do you want to reach?<textarea id="ai-prompt" style="min-height:64px" placeholder="Founders and marketing leaders at Shopify brands in the UAE and UK, high fit, verified emails only">${esc(ui.ai.prompt||"")}</textarea></label>
+    <div class="inline"><button type="submit" class="btn primary">Find matching leads</button>
+     <button type="button" class="btn small" data-act="ai-ex" data-p="Founders and marketing leaders at Shopify brands in the UAE and UK, high fit, verified emails only">Example: Shopify founders</button>
+     <button type="button" class="btn small" data-act="ai-ex" data-p="Aesthetic clinics in Dubai and Riyadh running Meta Pixel">Example: GCC clinics</button>
+     <button type="button" class="btn small" data-act="ai-ex" data-p="Heads of data and COOs at SaaS companies using HubSpot and GA4, 51-200 or 201-500 employees">Example: SaaS data leads</button></div></form>
+   <div id="ai-out"></div>
+   <p class="note" style="margin:10px 0 0">This searches the sample leads on this page. With Apollo connected, the same filters would run as a provider search with a credit estimate.</p></div>
+  <div class="card"><div class="xrow" style="margin-bottom:8px"><div><h2>Saved lists</h2><p class="hint" style="margin:0">Members, valid emails and eligible contacts are counted separately.</p></div></div>
+   <div class="tablewrap" style="border:0"><table><thead><tr><th>List</th><th>Type</th><th class="n">Members</th><th class="n">Valid email</th><th class="n">Eligible now</th><th>Used by</th><th></th></tr></thead><tbody>
+   ${lists.map(L=>{const m=listLeads(L.id),c=state.campaigns.filter(c=>c.list===L.id);return `<tr><td><b>${esc(L.name)}</b></td><td>${esc(L.type)}</td><td class="n">${fmt(m.length)}</td><td class="n">${fmt(m.filter(l=>l.email==="Valid").length)}</td><td class="n">${fmt(m.filter(eligible).length)}</td><td>${c.length?c.map(x=>esc(x.name)).join("<br>"):'<span class="note">No campaign yet</span>'}</td><td class="n"><button class="btn small" data-act="filter-list" data-id="${L.id}">View leads</button> <button class="btn small" data-act="new-camp" data-list="${L.id}">New campaign</button></td></tr>`}).join("")}
+   </tbody></table></div></div>
+  <div>
+   <div class="filters">
+    <input type="search" id="f-q" placeholder="Search name, company, title or city" value="${esc(ui.q)}" aria-label="Search leads">
+    <select id="f-list" aria-label="List">${opt("","All lists",ui.list)}${lists.map(L=>opt(L.id,L.name,ui.list)).join("")}</select>
+    <select id="f-source" aria-label="Source">${opt("","All sources",ui.source)}${SOURCES.map(s=>opt(s,s,ui.source)).join("")}</select>
+    <select id="f-status" aria-label="Email status">${opt("","Any email status",ui.status)}${opt("Eligible","Eligible to contact",ui.status)}${STATUSES.map(s=>opt(s,s,ui.status)).join("")}${opt("Stale","Stale, over 60 days",ui.status)}${opt("Suppressed","Suppressed",ui.status)}</select>
+    <select id="f-stage" aria-label="Stage">${opt("","Any stage",ui.stage)}${STAGES.map(s=>opt(s,s,ui.stage)).join("")}</select>
+    <select id="f-sort" aria-label="Sort">${opt("fit","Sort: fit score",ui.sort)}${opt("name","Sort: name",ui.sort)}${opt("company","Sort: company",ui.sort)}</select>
+   </div>
+   <div id="lead-body"></div>
+  </div></div>`;
+}
+
+/* Verification: simulated results, applied to leads that are unverified, stale or unknown */
+function runVerify(id){
+  const L=allLists().find(x=>x.id===id),targets=(L?listLeads(id):LEADS).filter(needVerify);if(!targets.length||ui.vbusy)return;
+  ui.vbusy=id;render();
+  setTimeout(()=>{const res={Valid:0,"Catch-all":0,Invalid:0,Unknown:0};
+    targets.forEach(l=>{let h=0;for(const ch of l.id+l.domain)h=(h*31+ch.charCodeAt(0))%9973;const x=h%100;
+      const r=stale(l)?(x<92?"Valid":"Invalid"):(x<78?"Valid":x<88?"Catch-all":x<95?"Invalid":"Unknown");
+      state.verify[l.id]={email:r,emc:r==="Valid"?90+h%9:r==="Catch-all"?45+h%15:r==="Invalid"?h%10:30};l.email=r;l.emc=state.verify[l.id].emc;l.vdays=0;res[r]++});
+    ui.vbusy=null;ui.vlast={name:L?L.name:"All lists",n:targets.length,res};save();render()},1300);
+}
+function vVerify(){
+  const st=ls=>({n:ls.length,valid:ls.filter(l=>l.email==="Valid"&&!stale(l)).length,ca:ls.filter(l=>l.email==="Catch-all").length,unk:ls.filter(l=>l.email==="Unknown").length,inv:ls.filter(l=>l.email==="Invalid").length,unv:ls.filter(l=>l.email==="Not verified").length,stale:ls.filter(stale).length,supp:ls.filter(l=>l.suppressed).length,need:ls.filter(needVerify).length,el:ls.filter(eligible).length});
+  const T=st(LEADS),v=ui.vlast;
+  return `<div class="stack">
+  <div class="grid tiles">${tile("Safe to send",fmt(T.el),`${pct(T.el,T.n)} of all leads`)}${tile("Need verification",fmt(T.need),"Never verified, stale or unknown")}${tile("Held for review",fmt(T.ca+T.unk),`${T.ca} catch-all, ${T.unk} unknown`)}${tile("Blocked",fmt(T.inv+T.supp),`${T.inv} invalid, ${T.supp} suppressed`)}</div>
+  ${v?`<div class="card" style="border-color:var(--good)"><h2>Last run: ${esc(v.name)}</h2><p style="margin:6px 0 0">${fmt(v.n)} contacts checked. ${v.res.Valid} valid, ${v.res["Catch-all"]} catch-all (held), ${v.res.Invalid} invalid (blocked), ${v.res.Unknown} unknown (held). Simulated result: no verifier is connected.</p></div>`:""}
+  <div class="filters" style="justify-content:space-between;margin:0"><span class="note">Each check would cost about $0.01 at the blueprint's planning price. Contacts verified more than 60 days ago are checked again.</span>
+   <button class="btn primary" data-act="verify" data-id="all"${T.need&&!ui.vbusy?"":" disabled"}>${ui.vbusy==="all"?"Verifying…":`Verify all ${fmt(T.need)} outstanding`}</button></div>
+  <div class="tablewrap"><table><thead><tr><th>List</th><th class="n">Members</th><th class="n">Valid</th><th class="n">Catch-all</th><th class="n">Unknown</th><th class="n">Invalid</th><th class="n">Not verified</th><th class="n">Stale</th><th>Send-ready</th><th>Status</th><th></th></tr></thead><tbody>
+  ${allLists().map(L=>{const s=st(listLeads(L.id));return `<tr><td><b>${esc(L.name)}</b></td><td class="n">${fmt(s.n)}</td><td class="n">${fmt(s.valid)}</td><td class="n">${s.ca}</td><td class="n">${s.unk}</td><td class="n">${s.inv}</td><td class="n">${s.unv}</td><td class="n">${s.stale}</td>
+   <td><div style="display:flex;align-items:center;gap:8px"><span style="width:44px">${pct(s.el,s.n)}</span>${meter(s.n?Math.round(100*s.el/s.n):0,"var(--good)")}</div></td>
+   <td>${s.need?`<span class="pill warn">${s.need} to verify</span>`:'<span class="pill good">Verified</span>'}</td>
+   <td class="n"><button class="btn small${s.need?" primary":""}" data-act="verify" data-id="${L.id}"${s.need&&!ui.vbusy?"":" disabled"}>${ui.vbusy===L.id?"Verifying…":s.need?`Verify ${s.need}`:"Up to date"}</button></td></tr>`}).join("")}
+  </tbody></table></div>
+  <div class="card"><h2>What happens to each result</h2><p class="hint">Only valid, non-suppressed, recently verified contacts can be enrolled in a campaign.</p>
+   <div class="tablewrap" style="border:0"><table><thead><tr><th>Result</th><th>Action</th></tr></thead><tbody>
+   <tr><td>${statusPill("Valid")}</td><td>Eligible after the suppression check</td></tr>
+   <tr><td>${statusPill("Catch-all")}</td><td>Held for review. Not confirmed valid, so it is not sent to</td></tr>
+   <tr><td>${statusPill("Unknown")}</td><td>Retried once, then held until resolved</td></tr>
+   <tr><td>${statusPill("Invalid")}</td><td>Blocked</td></tr>
+   <tr><td><span class="pill crit">Suppressed</span></td><td>Earlier hard bounces and opt-outs stay excluded from every campaign</td></tr>
+   </tbody></table></div><p class="note" style="margin:10px 0 0">A valid result lowers bounce risk. It does not guarantee delivery.</p></div></div>`;
+}
+
+function drawLeadBody(){
+  const box=$("#lead-body");if(!box)return;
+  const ls=filteredLeads(),per=25,pages=Math.max(1,Math.ceil(ls.length/per));ui.page=Math.min(ui.page,pages-1);
+  const rows=ls.slice(ui.page*per,ui.page*per+per);
+  box.innerHTML=`<div class="filters" style="justify-content:space-between"><span><b>${fmt(ls.length)}</b> leads, ${fmt(ls.filter(eligible).length)} eligible to contact${ui.sel.size?` · <b>${ui.sel.size}</b> selected`:""}</span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-act="sel-all">Select all ${fmt(ls.length)}</button><button class="btn small" data-act="sel-none"${ui.sel.size?"":" disabled"}>Clear</button><button class="btn small primary" data-act="new-list"${ui.sel.size?"":" disabled"}>Create list from selection</button></span></div>
+  <div class="tablewrap"><table id="lead-table"><thead><tr><th></th><th>Contact</th><th>Company</th><th>Source</th><th>Email</th><th>Fit</th><th>Stage</th><th>Owner</th></tr></thead><tbody>
+  ${rows.map(l=>`<tr class="click" data-act="lead" data-id="${l.id}"><td><input type="checkbox" data-sel="${l.id}" aria-label="Select ${esc(l.first+" "+l.last)}"${ui.sel.has(l.id)?" checked":""}></td>
+   <td class="who"><b>${esc(l.first+" "+l.last)}</b><span>${esc(l.title)}</span></td><td class="who"><b>${esc(l.company)}</b><span>${l.city}, ${l.country} · ${l.employees}</span></td>
+   <td>${l.source}</td><td>${l.suppressed?'<span class="pill crit">Suppressed</span>':stale(l)?'<span class="pill warn">Stale</span>':statusPill(l.email)}</td>
+   <td><div style="display:flex;align-items:center;gap:8px"><span style="width:22px">${l.fit}</span>${meter(l.fit)}</div></td><td>${l.stage}</td><td>${l.owner}</td></tr>`).join("")||'<tr><td colspan="8">No leads match these filters. Clear a filter to see more.</td></tr>'}
+  </tbody></table></div>
+  <div class="filters" style="justify-content:flex-end;margin-top:10px"><span class="note">Page ${ui.page+1} of ${pages}</span><button class="btn small" data-act="page" data-d="-1"${ui.page?"":" disabled"}>Previous</button><button class="btn small" data-act="page" data-d="1"${ui.page<pages-1?"":" disabled"}>Next</button></div>`;
+}
+
+function preflight(c){
+  const m=listLeads(c.list),el=m.filter(eligible),held=m.length-el.length,boxes=(c.senders||[]).map(id=>MAILBOXES.find(x=>x.id===id)).filter(Boolean);
+  const bad=boxes.filter(b=>b.status==="Paused"||b.status==="Disconnected"||b.status==="New"),mon=boxes.filter(b=>b.status==="Monitoring"||b.status==="Warming"),cap=boxes.reduce((t,b)=>t+b.cap,0);
+  const ai=c.mode==="ai",dr=Object.values(state.drafts[c.id]||{}),okN=dr.filter(d=>d.ok).length;
+  const stepsOk=(c.steps||[]).length&&(ai?c.ai.offer.trim()&&c.steps.every(s=>(s.brief||"").trim()):c.steps.every(s=>s.subject.trim()&&s.body.trim()));
+  const copyOk=["approved","active","paused","completed","synchronizing"].includes(c.state);
+  return [
+   [el.length?"ok":"fail",`${fmt(el.length)} of ${fmt(m.length)} contacts eligible`+(held?`; ${fmt(held)} held (unverified, catch-all, stale or suppressed)`:"")],
+   [stepsOk?"ok":"fail",stepsOk?`${c.steps.length}-step sequence complete, days ${c.steps.map(s=>s.day).join(", ")}${ai?", written per lead":""}`:ai?"Add your offer and a brief for every step":"Every step needs a subject and a body"],
+   ai?[copyOk&&dr.length>=5&&okN===dr.length?"ok":"hold",!copyOk?"Writing brief awaiting human approval":dr.length<5?"Write and approve a first batch of at least 5 per-lead drafts":`${okN} of ${dr.length} per-lead drafts approved`]
+     :[copyOk?"ok":"hold",copyOk?"Copy approved":"Copy awaiting human approval"],
+   [!boxes.length||bad.length?"fail":mon.length?"hold":"ok",!boxes.length?"No sender mailbox selected":bad.length?`${bad.length} selected mailbox${bad.length>1?"es are":" is"} paused, disconnected or not warmed up`:mon.length?`${mon.length} of ${boxes.length} mailboxes still warming or in monitoring, sending at a reduced cap`:`${boxes.length} healthy mailboxes assigned`],
+   ["ok",`Suppression list applied: ${m.filter(l=>l.suppressed).length} contacts excluded`],
+   [cap?"ok":"hold",cap?`Within provider limits: about ${Math.max(1,Math.ceil(el.length/cap))} sending days for step 1 at ${cap} per day`:"No sending capacity on the selected mailboxes"]
+  ];
+}
+const preHtml=c=>`<ul class="pre">${preflight(c).map(p=>`<li class="${p[0]}"><span class="mark">${p[0]==="ok"?"PASS":p[0]==="hold"?"HOLD":"FAIL"}</span><span>${p[1]}</span></li>`).join("")}</ul>`;
+const canLaunch=c=>preflight(c).every(p=>p[0]!=="fail")&&preflight(c)[2][0]==="ok";
+
+function campActions(c){
+  const b=(a,l,p)=>`<button class="btn small${p?" primary":""}" data-act="${a}" data-id="${c.id}">${l}</button>`;
+  return c.state==="draft"?b("edit-camp","Edit")+" "+b("approve",c.mode==="ai"?"Approve brief":"Approve copy",1):c.state==="approved"?b("edit-camp","Edit")+" "+`<button class="btn small primary" data-act="launch" data-id="${c.id}"${canLaunch(c)?"":" disabled title=\"Preflight is not clear yet\""}>Launch</button>`:c.state==="active"?b("pause","Pause"):c.state==="paused"?b("resume","Resume",1):c.state==="synchronizing"?'<span class="note">Syncing contacts…</span>':"";
+}
+function vCampaigns(){
+  const cs=state.campaigns.filter(inWs);
+  const tot=cs.map(metrics).reduce((t,m)=>({contacted:t.contacted+m.contacted,positive:t.positive+m.positive,meetings:t.meetings+m.meetings,sent:t.sent+m.sent,bounces:t.bounces+m.bounces}),{contacted:0,positive:0,meetings:0,sent:0,bounces:0});
+  return `<div class="stack">
+  <div class="grid tiles">${tile("Campaigns",cs.length,`${cs.filter(c=>c.state==="active").length} active, ${cs.filter(c=>c.state==="draft"||c.state==="approved").length} not launched`)}${tile("Emails sent",fmt(tot.sent),`${fmt(tot.contacted)} unique contacted`)}${tile("Positive reply rate",pct(tot.positive,tot.contacted),`${tot.positive} positive replies`)}${tile("Bounce rate",pct(tot.bounces,tot.contacted),`${tot.bounces} bounces, stop threshold 5%`)}</div>
+  <div class="filters" style="justify-content:space-between;margin:0"><span class="note">Draft → approved → synchronizing → active → paused or completed. Select a row for the sequence and preflight.</span><button class="btn primary" data-act="new-camp">New campaign</button></div>
+  <div class="tablewrap"><table><thead><tr><th>Campaign</th><th>State</th><th>List</th><th class="n">Contacted</th><th class="n">Replies</th><th class="n">Positive rate</th><th class="n">Meetings</th><th class="n">Bounce rate</th><th></th></tr></thead><tbody>
+  ${cs.map(c=>{const m=metrics(c),br=m.contacted?100*m.bounces/m.contacted:0;return `<tr class="click" data-act="camp" data-id="${c.id}"><td class="who"><b>${esc(c.name)}</b><span>${c.mode==="ai"?'<span class="chip plain">AI per-lead</span> ':""}${esc(c.objective||"")}</span></td><td>${statePill(c.state)}</td><td>${esc(listName(c.list))}</td>
+   <td class="n">${fmt(m.contacted)}</td><td class="n">${m.replies}</td><td class="n">${pct(m.positive,m.contacted)}</td><td class="n">${m.meetings}</td><td class="n">${m.contacted?`<span class="pill ${br>5?"crit":"good"}">${br.toFixed(1)}%</span>`:"n/a"}</td><td class="n">${campActions(c)}</td></tr>`}).join("")||'<tr><td colspan="9">No campaigns in this workspace yet. Create one to get started.</td></tr>'}
+  </tbody></table></div></div>`;
+}
+
+function vInbox(){
+  const items=inboxItems(),pending=items.filter(x=>!state.handled[x.l.id]).length;
+  return `<div class="card"><h2>${pending} awaiting action, ${items.length-pending} handled</h2><p class="hint">Classification is suggested by AI. Commercially significant replies need human approval before anything is sent.</p>
+  ${items.map(({l,cat})=>{const R=REPLY[cat],done=state.handled[l.id];return `<div class="msg${done?" done":""}"><div><b>${esc(l.first+" "+l.last)}</b> <span class="note">${esc(l.title)}, ${esc(l.company)}</span> ${brandChip(l.brand)} <span class="pill ${R[1]}">${cat}</span>
+    <q>${esc(R[0])}</q><div class="act">Next action: ${R[2]}. Owner: ${l.owner}</div></div>
+    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${done?'<span class="pill good">Handled</span>':`<button class="btn small primary" data-act="handle" data-id="${l.id}">${R[3]}</button>`}<button class="btn small" data-act="lead" data-id="${l.id}">View contact</button></div></div>`}).join("")||"<p>No replies in this workspace.</p>"}</div>`;
+}
+
+function vPipeline(){
+  const ls=wsLeads(),cols=STAGES.slice(3),sum=a=>a.reduce((t,l)=>t+l.value,0);
+  const open=ls.filter(l=>l.stage==="Meeting booked"||l.stage==="Proposal sent"),won=ls.filter(l=>l.stage==="Closed won"),lost=ls.filter(l=>l.stage==="Closed lost");
+  return `<div class="stack"><div class="grid tiles">${tile("Open pipeline",usd(sum(open)),`${open.length} opportunities`)}${tile("Proposals out",ls.filter(l=>l.stage==="Proposal sent").length,usd(sum(ls.filter(l=>l.stage==="Proposal sent"))))}${tile("Closed won",usd(sum(won)),`${won.length} customers`)}${tile("Win rate",pct(won.length,won.length+lost.length),`${won.length} won, ${lost.length} lost; small sample`)}</div>
+  <div class="kanban">${cols.map(s=>{const a=ls.filter(l=>l.stage===s),valued=STAGES.indexOf(s)>=5;return `<div class="col"><h3>${s}<span>${a.length}${valued?" · "+usd(sum(a)):""}</span></h3>${a.slice(0,8).map(l=>`<button class="opp" data-act="lead" data-id="${l.id}"><b>${esc(l.company)}</b><span>${esc(l.first+" "+l.last)} · ${l.owner}</span>${valued?`<span>${usd(l.value)}</span>`:""}</button>`).join("")}${a.length>8?`<span class="note">and ${a.length-8} more</span>`:""}${a.length?"":'<span class="note">Empty</span>'}</div>`}).join("")}</div>
+  <p class="note">Open a card to move it to another stage.</p></div>`;
+}
+
+const WARM_DAYS=21;
+const warmVol=m=>m.status==="Ready"?10:m.status==="Warming"?Math.min(40,2+2*m.warm.day):0;
+const warmPlace=m=>m.warm.day?Math.min(97,79+Math.round(m.warm.day*0.85)):null;
+function domainResults(q){
+  q=q.toLowerCase().trim().replace(/^https?:\/\//,"").replace(/\..*$/,"").replace(/[^a-z0-9-]/g,"");if(!q)return [];
+  const out=[];
+  [q,"get"+q,"try"+q,q+"-team"].forEach((nm,i)=>[[".com",11.48],[".co",24.98],[".io",34.98]].forEach(([t,p],j)=>{if(i&&j)return;const d=nm+t;let h=0;for(const ch of d)h=(h*31+ch.charCodeAt(0))%997;
+    out.push({d,price:p,free:!(i===0&&j===0)&&h%4!==0,owned:DOMAINS.some(x=>x.d===d)})}));
+  return out;
+}
+function boxAct(m){const b=(a,l,p)=>`<button class="btn small${p?" primary":""}" data-act="${a}" data-id="${m.id}">${l}</button>`;
+  return m.status==="New"?b("warm-start","Start warm-up",1):m.status==="Warming"?b("warm-pause","Pause warm-up"):m.status==="Ready"?b("warm-pause","Pause"):m.status==="Paused"?b("warm-resume",m.warm.day>=WARM_DAYS?"Resume":"Resume warm-up",1):m.status==="Disconnected"?b("warm-resume","Reconnect",1):""}
+function vInfra(){
+  const mb=MAILBOXES,c=s=>mb.filter(m=>m.status===s).length,res=domainResults(ui.dq),active=DOMAINS.filter(d=>d.status==="Active");
+  const yn=(d,k)=>d.status==="Awaiting approval"?'<span class="note">n/a</span>':d[k]?'<span class="pill good">Pass</span>':`<span class="pill ${d.status==="DNS pending"?"warn":"crit"}">${d.status==="DNS pending"?"Pending":"Missing"}</span>`;
+  const warming=mb.filter(m=>m.status==="Warming").length;
+  return `<div class="stack">
+  <div class="grid tiles">${tile("Ready to send",c("Ready"),`${mb.reduce((t,m)=>t+m.cap,0)} sends per day available`)}${tile("Warming up",warming,warming?"See progress below":"None in progress")}${tile("Not started",c("New"),"New mailboxes awaiting warm-up")}${tile("Paused or disconnected",c("Paused")+c("Disconnected")+c("Monitoring"),`${c("Monitoring")} in monitoring for DNS issues`)}</div>
+
+  <div class="card"><h2>1. Buy a domain</h2><p class="hint">Search for a name close to your brand. Avoid lookalikes of other companies. Purchases wait for administrator approval.</p>
+   <form id="dom-form" class="inline"><label class="field" style="flex:1;min-width:220px">Domain name<input id="dom-q" value="${esc(ui.dq)}" placeholder="drcapi"></label><button type="submit" class="btn primary">Check availability</button></form>
+   ${res.length?`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Domain</th><th>Availability</th><th class="n">First year</th><th></th></tr></thead><tbody>${res.map(r=>`<tr><td><b>${esc(r.d)}</b></td><td>${r.owned?'<span class="pill info">In your account</span>':r.free?'<span class="pill good">Available</span>':'<span class="pill">Taken</span>'}</td><td class="n">$${r.price.toFixed(2)}</td><td class="n">${r.free&&!r.owned?`<button class="btn small primary" data-act="buy-domain" data-d="${esc(r.d)}">Request purchase</button>`:""}</td></tr>`).join("")}</tbody></table></div><p class="note" style="margin:8px 0 0">Illustrative availability and prices. No registrar is connected, so nothing is bought.</p>`:""}
+   <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Domain</th><th>Status</th><th>Renews</th><th>SPF</th><th>DKIM</th><th>DMARC</th><th class="n">Mailboxes</th><th></th></tr></thead><tbody>
+   ${DOMAINS.map(d=>{const fix=d.status==="Active"&&!(d.spf&&d.dkim&&d.dmarc);return `<tr><td><b>${esc(d.d)}</b></td><td><span class="pill ${d.status==="Active"?"good":"warn"}">${d.status||"Active"}</span></td><td>${d.status==="Awaiting approval"?'<span class="note">n/a</span>':d.renew<=30?`<span class="pill warn">In ${d.renew} days</span>`:"In "+d.renew+" days"}</td><td>${yn(d,"spf")}</td><td>${yn(d,"dkim")}</td><td>${yn(d,"dmarc")}</td><td class="n">${mb.filter(m=>m.domain===d.d).length}</td>
+    <td class="n">${d.status==="Awaiting approval"?`<button class="btn small primary" data-act="approve-domain" data-d="${esc(d.d)}">Approve purchase</button>`:d.status==="DNS pending"?`<button class="btn small primary" data-act="dns-domain" data-d="${esc(d.d)}">Set up SPF, DKIM, DMARC</button>`:fix?`<button class="btn small" data-act="dns-domain" data-d="${esc(d.d)}">Fix DNS records</button>`:""}</td></tr>`}).join("")}</tbody></table></div></div>
+
+  <div class="card"><h2>2. Create a mailbox</h2><p class="hint">Mailboxes can be created on domains that are registered and pass authentication.</p>
+   <form id="box-form" class="inline"><label class="field">Address<input id="b-local" placeholder="sid" style="min-width:160px"></label>
+    <label class="field">Domain<select id="b-domain">${active.map(d=>opt(d.d,"@"+d.d,"")).join("")}</select></label>
+    <label class="field">Provider<select id="b-provider"><option>Google Workspace</option><option>Microsoft 365</option></select></label>
+    <button type="submit" class="btn primary">Create mailbox</button></form><div class="err" id="b-err" role="alert"></div></div>
+
+  <div class="card"><div class="xrow" style="margin-bottom:8px"><div><h2>3. Warm-up monitor</h2><p class="hint" style="margin:0">A ${WARM_DAYS}-day ramp before a mailbox joins campaigns. Readiness is a risk signal, not an inbox placement guarantee.</p></div>
+    <button class="btn small" data-act="warm-tick"${warming?"":" disabled"} title="Demo control: simulates one day passing">Advance one day (demo)</button></div>
+   <div class="tablewrap" style="border:0"><table><thead><tr><th>Mailbox</th><th>Status</th><th>Warm-up progress</th><th class="n">Warm-up emails today</th><th class="n">Inbox placement</th><th class="n">Bounce rate, 14 days</th><th class="n">Campaign cap per day</th><th>Note</th><th></th></tr></thead><tbody>
+   ${mb.slice().sort((a,b)=>(a.status==="Ready")-(b.status==="Ready")).map(m=>{const d=Math.min(WARM_DAYS,m.warm.day),pl=warmPlace(m);return `<tr><td><b>${esc(m.addr)}</b><div class="note">${esc(m.provider)}</div></td><td>${boxPill(m.status)}</td>
+    <td><div style="display:flex;align-items:center;gap:8px;min-width:150px"><span style="white-space:nowrap">${d>=WARM_DAYS?"Complete":"Day "+d+" of "+WARM_DAYS}</span>${meter(Math.round(100*d/WARM_DAYS),d>=WARM_DAYS?"var(--good)":"")}</div></td>
+    <td class="n">${warmVol(m)}</td><td class="n">${pl==null?"n/a":pl+"%"}</td><td class="n">${m.warm.day?m.bounce.toFixed(1)+"%":"n/a"}</td><td class="n">${m.cap}</td><td>${m.reason?esc(m.reason):'<span class="note">None</span>'}</td><td class="n">${boxAct(m)}</td></tr>`}).join("")}</tbody></table></div>
+   <p class="note" style="margin:10px 0 0">Warm-up volumes and placement are illustrative. With Instantly connected, these come from its warm-up analytics.</p></div></div>`;
+}
+
+/* ---------- overlays ---------- */
+function openOverlay(html){$("#overlay").innerHTML=html;$("#scrim").classList.add("open");const f=$("#overlay input,#overlay select,#overlay button");if(f)f.focus()}
+function closeOverlay(){$("#scrim").classList.remove("open");$("#overlay").innerHTML="";if(state.draft){state.draft=null;save()}}
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),3200)}
+
+function leadDrawer(id){
+  const l=LEADS.find(x=>x.id===id);if(!l)return;const el=eligible(l),c=state.campaigns.find(x=>x.id===l.camp);
+  openOverlay(`<div class="drawer" role="dialog" aria-label="Lead detail"><div class="xrow"><div><h2>${esc(l.first+" "+l.last)}</h2><div class="note">${esc(l.title)}, ${esc(l.company)}</div></div><button class="btn small" data-act="close">Close</button></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">${brandChip(l.brand)} ${statusPill(l.email)} <span class="pill ${el?"good":"warn"}">${el?"Eligible to contact":"Not eligible"}</span></div>
+  ${el?"":`<p class="note" style="margin:8px 0 0">${whyNot(l)}.</p>`}
+  <div class="sect"><h3>Contact and company</h3><dl class="kv"><dt>Email</dt><dd>${esc((l.first+"."+l.last).toLowerCase()+"@"+l.domain)}</dd><dt>Location</dt><dd>${l.city}, ${l.country}</dd><dt>Industry</dt><dd>${l.industry}</dd><dt>Employees</dt><dd>${l.employees}</dd><dt>Owner</dt><dd>${l.owner}</dd><dt>List</dt><dd>${esc(listName(l.list))}</dd><dt>Campaign</dt><dd>${c?esc(c.name):"Not enrolled"}</dd></dl></div>
+  <div class="sect"><h3>Scores</h3><dl class="kv"><dt>Identity</dt><dd>${l.idc} ${meter(l.idc)}</dd><dt>Email</dt><dd>${l.emc==null?"Not verified":l.emc+" "+meter(l.emc)}</dd><dt>Commercial fit</dt><dd>${l.fit} ${meter(l.fit)}</dd></dl><p class="note">Heuristic 0 to 100 scores. They are not probabilities.</p></div>
+  <div class="sect"><h3>Provenance</h3><dl class="kv"><dt>Source</dt><dd>${l.source}</dd><dt>Extracted</dt><dd>${ago(l.xdays)}</dd><dt>Verified</dt><dd>${l.vdays==null?"Not yet":ago(l.vdays)+" by ZeroBounce"}</dd></dl></div>
+  <div class="sect"><h3>Technology signals</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${l.tech.map(t=>`<span class="chip plain">${t}</span>`).join("")||'<span class="note">None detected</span>'}</div>
+   ${l.tech.includes("Meta Pixel")?'<p class="note">Public detection only. CAPI correctness, server-side deduplication and Event Match Quality need account access.</p>':""}</div>
+  <div class="sect"><h3>Pipeline stage</h3><label class="field" style="max-width:260px">Stage<select id="d-stage" data-id="${l.id}">${STAGES.map(s=>opt(s,s,l.stage)).join("")}</select></label>${reach(l)>=5?`<p class="note">Opportunity value ${usd(l.value)}</p>`:""}</div></div>`);
+}
+/* ---------- AI writing: a different email for each lead ---------- */
+const OPTOUT='\n\nIf this isn\'t relevant, reply "no thanks" and I won\'t follow up.';
+const CTAS={"Offer a short written audit":["Would a short written audit be useful?","I can put a short written audit together if that helps. Want it?","Shall I send over a short written audit?"],"Ask for a 15-minute call":["Open to a 15-minute call next week?","Would 15 minutes next week work to compare notes?","Worth a short call?"],"Ask who the right person is":["Are you the right person for this, or should I ask someone else?","If this sits with a colleague, who should I write to?","Is this yours, or someone else's on the team?"]};
+function leadFacts(c,l){const g=c.ai.signals,o={id:l.id,first_name:l.first,company:l.company};
+  if(g.includes("Role"))o.title=l.title;if(g.includes("Industry"))o.industry=l.industry;if(g.includes("Tech stack"))o.tools_seen_on_site=l.tech;
+  if(g.includes("Location")){o.city=l.city;o.country=l.country}if(g.includes("Company size"))o.employees=l.employees;return o}
+function localDraft(c,l,seed){
+  let h=seed||0;for(const ch of l.id+l.company)h=(h*31+ch.charCodeAt(0))%100003;const pk=(a,k)=>a[Math.floor(h/(k*13+1)+k)%a.length];
+  const g=c.ai.signals,f=l.first,co=l.company,t=g.includes("Tech stack")?l.tech:[],tool=t.length?t[h%t.length]:null,tool2=t.length>1?t[(h+1)%t.length]:null;
+  const offer=c.ai.offer.trim().replace(/[.\s]+$/,""),cta=pk(CTAS[c.ai.cta]||CTAS["Offer a short written audit"],1);
+  const open=pk([g.includes("Role")?`Hi ${f}, as ${l.title} at ${co} you are probably the right person for this.`:`Hi ${f}, a short note about ${co}.`,
+    g.includes("Industry")?`${f}, I work with ${l.industry.toLowerCase()} teams, which is why I'm writing to ${co}.`:`${f}, I'll keep this short.`,
+    `Hi ${f}, a question about how ${co} measures its marketing.`,
+    g.includes("Location")?`Hello ${f}, I noticed ${co} is based in ${l.city} and wanted to write to you directly.`:`Hello ${f}, I wanted to write to you directly.`,
+    g.includes("Company size")?`Hi ${f}, most of my work is with companies of ${l.employees} people, so ${co} stood out.`:`Hi ${f}, ${co} stood out to me this week.`,
+    `${f}, one question and then I'll leave you alone.`],0);
+  const obs=tool?pk([`It looks like you run ${tool}${tool2?" alongside "+tool2:""}. Do the numbers from the two agree with what your team sees elsewhere?`,
+    `From the outside I can see ${tool} on your site. How confident is the team in what it reports?`,
+    `Teams using ${tool}${tool2?" and "+tool2:""} often tell me their reports disagree. Is that true at ${co}?`,
+    `Is ${tool} giving you a picture of results that the rest of the business trusts?`],2):pk(["How confident is the team in the numbers behind its marketing decisions?","Do your reports agree with each other, or does someone reconcile them by hand?"],2);
+  const off=pk([`What I do: ${offer}.`,`For context, ${offer.charAt(0).toLowerCase()+offer.slice(1)}.`,`My work in one line: ${offer}.`],3);
+  const subj=pk([`${co} and ${tool||"your reporting"}`,`Question for ${f}`,`${tool||"Marketing data"} at ${co}`,`${f}, a quick question`,`A thought on ${co}'s numbers`],4);
+  const fu=[pk([`Hi ${f}, one more angle on my earlier note. ${tool2?`If ${tool2} and ${tool} are both in play, the gap between them is usually where the questions start.`:`The first sign is usually two reports that should match and don't.`} ${cta}`,
+     `${f}, following up once. I can keep it to a few written lines about ${co} if a call is too much. ${cta}`,
+     `Hi ${f}, a shorter version of my last email: ${offer}. ${cta}`],5),
+    pk([`${f}, last note from me. If this becomes a priority at ${co} later, I'm easy to find.`,`Hi ${f}, I'll close this off here. The offer stands whenever the timing suits ${co}.`,`${f}, no reply needed. I'll leave it with you and won't chase.`],6)];
+  return {steps:c.steps.map((st,i)=>i===0?{subject:subj,body:`${open}\n\n${obs}\n\n${off} ${cta}\n\n${c.ai.sender}`+OPTOUT}:{subject:"Re: "+subj,body:fu[Math.min(i-1,1)]+`\n\n${c.ai.sender}`}),via:"local"};
+}
+async function writeDrafts(c,leads,fresh){
+  const out={};let got=false;
+  try{const sm=await Promise.race([samplePromise,new Promise(r=>setTimeout(()=>r(null),3000))]);
+    if(sm&&leads.length){
+      const prompt=`You write cold B2B outreach emails, one set per lead, for a human to review before anything is sent. Reply with one JSON array and nothing else: [{"id": "<lead id>", "emails": [{"subject": "...", "body": "..."}]}], one object per lead, with one email per step in step order.
+Rules: Write each lead's emails from scratch around that lead's own details, so no two leads share an opening line, structure or subject. Use only the facts given about the lead. Do not invent findings, numbers, clients, results or familiarity. Do not claim anything on their site is broken; a hypothesis must be a question. Promise no results. Plain text only: no links, no placeholders or merge fields, no emojis, no exclamation marks. At most ${c.ai.words} words per body; follow-ups shorter, and they must not repeat the first email. Tone: ${c.ai.tone}. Sign off as "${c.ai.sender}".
+Sender's offer: ${JSON.stringify(c.ai.offer)}
+Call to action: ${JSON.stringify(c.ai.cta)}
+Steps: ${JSON.stringify(c.steps.map((s,i)=>({step:i+1,day:s.day,brief:s.brief})))}
+Leads: ${JSON.stringify(leads.map(l=>leadFacts(c,l)))}${fresh?"\nWrite a new version that differs from any earlier one. Variation "+Date.now():""}`;
+      const v=await sm.json(prompt,{modelTier:"default",cache:fresh?false:undefined});
+      (Array.isArray(v)?v:[]).forEach(it=>{const l=leads.find(x=>x.id===(it&&it.id)),em=it&&it.emails;
+        if(l&&Array.isArray(em)&&em.length>=c.steps.length&&em.every(e=>e&&typeof e.subject==="string"&&typeof e.body==="string")){
+          out[l.id]={steps:em.slice(0,c.steps.length).map((e,i)=>({subject:e.subject.slice(0,160),body:e.body.slice(0,2400)+(i===0?OPTOUT:"")})),via:"Claude"};got=true}});
+    }}catch(e){}
+  leads.forEach(l=>{if(!out[l.id])out[l.id]=localDraft(c,l,fresh?Date.now()%9973:0)});
+  return {map:out,via:got?"Claude":"built-in variation templates, because Claude was not available in this view"};
+}
+function overlap(bodies){const sets=bodies.map(b=>new Set((b.replace(OPTOUT,"").toLowerCase().match(/[a-z']+/g))||[]));let mx=0;
+  for(let i=0;i<sets.length;i++)for(let j=i+1;j<sets.length;j++){let n=0;sets[i].forEach(w=>{if(sets[j].has(w))n++});const u=sets[i].size+sets[j].size-n;if(u)mx=Math.max(mx,n/u)}
+  return Math.round(mx*100)}
+const mailHtml=(e,label)=>`<div class="mail"><span class="note">${label}</span><b>${esc(e.subject)}</b><p>${esc(e.body)}</p></div>`;
+function seqHtml(c){
+  if(c.mode!=="ai")return `<div class="sect"><h3>Sequence</h3><div class="stack">${c.steps.map((s,i)=>`<div class="step"><b>Step ${i+1} · day ${s.day}</b><span>${esc(s.subject)}</span><span class="note" style="white-space:pre-wrap">${esc(s.body)}</span></div>`).join("")}</div><p class="note">Sequences stop on reply, opt-out, relevant bounce or manual action.</p></div>`;
+  const D=state.drafts[c.id]||{},ids=Object.keys(D),okN=ids.filter(i=>D[i].ok).length,el=listLeads(c.list).filter(eligible).length,busy=ui.wbusy===c.id,editable=c.state==="draft"||c.state==="approved";
+  return `<div class="sect"><h3>AI writing brief</h3><dl class="kv"><dt>Offer</dt><dd>${esc(c.ai.offer)}</dd><dt>Tone and length</dt><dd>${esc(c.ai.tone)}, up to ${esc(c.ai.words)} words</dd><dt>Call to action</dt><dd>${esc(c.ai.cta)}</dd><dt>Personalised on</dt><dd>${esc(c.ai.signals.join(", ")||"Name and company only")}</dd></dl>
+   <div class="stack" style="margin-top:10px">${c.steps.map((s,i)=>`<div class="step"><b>Step ${i+1} · day ${s.day}</b><span class="note">${esc(s.brief)}</span></div>`).join("")}</div></div>
+  <div class="sect"><h3>Per-lead emails</h3><p class="note" style="margin:0 0 10px">Every lead gets an email written from their own role, company and tools. Drafts are written in batches ahead of each sending day. The first batch needs your approval before launch.</p>
+   <p style="margin:0 0 10px"><b>${ids.length}</b> written, <b>${okN}</b> approved, of ${fmt(el)} eligible leads.${ids.length>1?` The two most similar first emails share ${overlap(ids.map(i=>D[i].steps[0].body))}% of their words.`:""}</p>
+   <div class="inline" style="margin-bottom:10px"><button class="btn small primary" data-act="write-drafts" data-id="${c.id}"${busy||ids.length>=el?" disabled":""}>${busy?"Writing…":ids.length?"Write 5 more":"Write first 5 drafts"}</button>
+    <button class="btn small" data-act="approve-drafts" data-id="${c.id}"${ids.length&&okN<ids.length?"":" disabled"}>Approve all ${ids.length||""}</button></div>
+   <div class="stack" style="gap:8px">${ids.map(i=>{const l=LEADS.find(x=>x.id===i),d=D[i];if(!l)return "";return `<details class="draft"${ui.openDraft===i?" open":""}><summary><b>${esc(l.first+" "+l.last)}</b><span class="note">${esc(l.company)}</span><span class="pill ${d.ok?"good":"warn"}" style="margin-left:auto">${d.ok?"Approved":"Needs review"}</span></summary>
+     <div class="in">${d.steps.map((e,k)=>mailHtml(e,`Step ${k+1} · day ${c.steps[k]?c.steps[k].day:""}`)).join("")}
+      <div class="inline"><span class="note" style="flex:1">Written by ${d.via==="Claude"?"Claude":"built-in variation templates"}</span>${editable?`<button class="btn small" data-act="draft-rewrite" data-id="${c.id}" data-l="${i}"${busy?" disabled":""}>Rewrite</button>`:""}${d.ok?"":`<button class="btn small primary" data-act="draft-ok" data-id="${c.id}" data-l="${i}">Approve</button>`}</div></div></details>`}).join("")}</div>
+   <p class="note">Different wording per lead helps, but it does not keep mail out of spam on its own. Relevance, low volume per mailbox, passing SPF, DKIM and DMARC, verified lists and a working opt-out matter more.</p></div>`;
+}
+function drawPrev(){const box=$("#c-ai-prev");if(!box)return;const pv=ui.prev;
+  box.innerHTML=!pv?"":pv.busy?'<p class="note">Writing three sample emails…</p>':pv.err?`<p class="err">${esc(pv.err)}</p>`:
+   `<p class="note" style="margin:0 0 8px">First email for three leads from this list, written by ${esc(pv.via)}. The two most similar share ${overlap(pv.items.map(x=>x.d.steps[0].body))}% of their words.</p><div class="stack" style="gap:8px">${pv.items.map(x=>mailHtml(x.d.steps[0],`To ${esc(x.l.first+" "+x.l.last)}, ${esc(x.l.title)} at ${esc(x.l.company)}`)).join("")}</div>`}
+async function runPreview(){readDraft();const d=state.draft;
+  if(!d.ai.offer.trim()){ui.prev={err:"Describe your offer first, so there is something to write about."};drawPrev();return}
+  const leads=listLeads(d.list).filter(eligible).sort((a,b)=>b.fit-a.fit).slice(0,3);
+  if(!leads.length){ui.prev={err:"This list has no eligible leads yet. Verify it first."};drawPrev();return}
+  ui.prev={busy:true};drawPrev();const r=await writeDrafts(d,leads);ui.prev={items:leads.map(l=>({l,d:r.map[l.id]})),via:r.via};drawPrev()}
+async function runWrite(id,only){const c=state.campaigns.find(x=>x.id===id);if(!c||ui.wbusy)return;const D=state.drafts[id]=state.drafts[id]||{};
+  const leads=only?LEADS.filter(l=>l.id===only):listLeads(c.list).filter(l=>eligible(l)&&!D[l.id]).sort((a,b)=>b.fit-a.fit).slice(0,5);if(!leads.length)return;
+  ui.wbusy=id;campDrawer(id);const r=await writeDrafts(c,leads,!!only);
+  leads.forEach(l=>{D[l.id]=Object.assign(r.map[l.id],{ok:false})});if(only)ui.openDraft=only;ui.wbusy=null;save();render();
+  const dr=$(".drawer");if(dr&&dr.dataset.camp===id)campDrawer(id);toast(only?"Draft rewritten.":`${leads.length} drafts written by ${r.via.split(",")[0]}. Review and approve them.`)}
+
+function campDrawer(id){
+  const c=state.campaigns.find(x=>x.id===id);if(!c)return;const m=metrics(c);
+  openOverlay(`<div class="drawer" data-camp="${c.id}" role="dialog" aria-label="Campaign detail"><div class="xrow"><div><h2>${esc(c.name)}</h2><div class="note">${esc(c.objective||"")}</div></div><button class="btn small" data-act="close">Close</button></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${brandChip(c.brand)} ${statePill(c.state)} ${campActions(c)}</div>
+  ${c.state==="paused"&&c.reason?`<p class="note" style="margin:8px 0 0">Pause reason: ${esc(c.reason)}.</p>`:""}
+  <div class="sect"><h3>Results</h3><dl class="kv"><dt>Emails sent</dt><dd>${fmt(m.sent)}</dd><dt>Unique contacted</dt><dd>${fmt(m.contacted)}</dd><dt>Replies</dt><dd>${m.replies} (${pct(m.replies,m.contacted)})</dd><dt>Positive replies</dt><dd>${m.positive} (${pct(m.positive,m.contacted)})</dd><dt>Meetings</dt><dd>${m.meetings} (${pct(m.meetings,m.contacted)})</dd><dt>Bounces</dt><dd>${m.bounces} (${pct(m.bounces,m.contacted)})</dd><dt>Opt-outs</dt><dd>${m.optouts}</dd></dl></div>
+  <div class="sect"><h3>Setup</h3><dl class="kv"><dt>List</dt><dd>${esc(listName(c.list))}</dd><dt>Schedule</dt><dd>${c.days.join(", ")} · ${c.start} to ${c.end} · ${esc(c.tz)}</dd><dt>Senders</dt><dd>${c.senders.map(s=>{const b=MAILBOXES.find(x=>x.id===s);return b?b.addr+" "+boxPill(b.status):""}).join("<br>")||"None"}</dd></dl></div>
+  <div class="sect"><h3>Preflight</h3>${preHtml(c)}</div>
+  ${seqHtml(c)}</div>`);
+}
+
+function campModal(){
+  const d=state.draft,lists=allLists(),boxes=MAILBOXES;
+  openOverlay(`<div class="modal" role="dialog" aria-label="Campaign editor"><div class="xrow"><h2>${d.id?"Edit campaign":"New campaign"}</h2><button class="btn small" data-act="close">Cancel</button></div>
+  <form id="camp-form" class="stack">
+   <div class="form2">
+    <label class="field">Campaign name<input id="c-name" value="${esc(d.name)}" placeholder="Shopify Tracking Audit"></label>
+    <label class="field">Objective<input id="c-objective" value="${esc(d.objective)}" placeholder="Book tracking audit calls"></label>
+    <label class="field">Lead list<select id="c-list">${lists.map(l=>opt(l.id,`${l.name} (${listLeads(l.id).filter(eligible).length} eligible)`,d.list)).join("")}</select></label>
+    <label class="field">Target time zone<select id="c-tz">${["Asia/Dubai","Europe/London","Europe/Berlin","America/New_York","America/Chicago"].map(z=>opt(z,z,d.tz)).join("")}</select></label>
+    <div class="field">Send window<div style="display:flex;gap:8px;align-items:center"><input type="time" id="c-start" value="${d.start}" aria-label="Start"><span>to</span><input type="time" id="c-end" value="${d.end}" aria-label="End"></div></div>
+   </div>
+   <div class="field">Send days<div class="checks">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<label><input type="checkbox" id="c-day-${x}" data-day="${x}"${d.days.includes(x)?" checked":""}>${x}</label>`).join("")}</div></div>
+   <div class="field">Sender mailboxes<div class="checks">${boxes.map(b=>`<label><input type="checkbox" id="c-box-${b.id}" data-box="${b.id}"${d.senders.includes(b.id)?" checked":""}>${b.addr} ${boxPill(b.status)}</label>`).join("")}</div></div>
+   <div class="field">How emails are written<div><div class="seg" role="group" aria-label="Writing mode"><button type="button" data-act="mode" data-m="template" aria-pressed="${d.mode!=="ai"}">One template for everyone</button><button type="button" data-act="mode" data-m="ai" aria-pressed="${d.mode==="ai"}">AI writes a different email for each lead</button></div></div>
+    <span class="note" style="font-weight:400">${d.mode==="ai"?"Claude writes every lead's emails from scratch using their role, company and tools. You approve the brief and the first batch before anything can launch.":"Everyone gets the same wording with merge fields filled in."}</span></div>
+   ${d.mode==="ai"?`<div class="step" style="background:var(--accent-soft);border-color:#dcdffb">
+    <label class="field">Your offer, in a sentence or two<textarea id="c-offer" style="min-height:60px" placeholder="I audit Meta Pixel and Conversions API setups for Shopify brands and send a written fix plan.">${esc(d.ai.offer)}</textarea></label>
+    <div class="form2"><label class="field">Tone<select id="c-tone">${["Direct","Friendly","Consultative"].map(x=>opt(x,x,d.ai.tone)).join("")}</select></label>
+     <label class="field">Length<select id="c-words">${[["60","Up to 60 words"],["90","Up to 90 words"],["120","Up to 120 words"]].map(x=>opt(x[0],x[1],d.ai.words)).join("")}</select></label>
+     <label class="field">Call to action<select id="c-cta">${Object.keys(CTAS).map(x=>opt(x,x,d.ai.cta)).join("")}</select></label>
+     <label class="field">Sign off as<input id="c-sender" value="${esc(d.ai.sender)}"></label></div>
+    <div class="field">Personalise each email on<div class="checks">${["Role","Industry","Tech stack","Location","Company size"].map(x=>`<label><input type="checkbox" id="c-sig-${x.replace(/\s/g,"")}" data-sig="${x}"${d.ai.signals.includes(x)?" checked":""}>${x}</label>`).join("")}</div></div>
+    <span class="note">Guardrails are fixed: only facts held about the lead, no invented findings, no promised results, plain text, and an opt-out line on the first email.</span></div>`:""}
+   <div class="field">${d.mode==="ai"?"Sequence, with a brief for each step":"Message sequence"}<div class="stack">${d.steps.map((s,i)=>`<div class="step"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Step ${i+1}</b><label style="display:flex;gap:6px;align-items:center;font-weight:400">Send on day<input type="number" id="c-s${i}-day" min="0" max="60" value="${s.day}" style="width:70px"></label>${d.steps.length>1?`<button type="button" class="btn small" data-act="del-step" data-i="${i}" style="margin-left:auto">Remove step</button>`:""}</div>
+     ${d.mode==="ai"?`<textarea id="c-s${i}-brief" style="min-height:56px" placeholder="What should this email do?" aria-label="Step ${i+1} brief">${esc(s.brief||"")}</textarea>`:`<input id="c-s${i}-subject" value="${esc(s.subject)}" placeholder="Subject" aria-label="Step ${i+1} subject"><textarea id="c-s${i}-body" placeholder="Body" aria-label="Step ${i+1} body">${esc(s.body)}</textarea>`}</div>`).join("")}
+     <div><button type="button" class="btn small" data-act="add-step">Add follow-up step</button> <span class="note">${d.mode==="ai"?"Follow-ups are also written per lead and never repeat the first email.":"Merge fields such as {{first_name}} and {{observed_finding}} are filled from research evidence."}</span></div></div></div>
+   ${d.mode==="ai"?`<div class="field">Try it<div><button type="button" class="btn" data-act="ai-preview">Preview emails for 3 leads</button></div><div id="c-ai-prev"></div></div>`:""}
+   <div class="field">Preflight<div id="c-pre">${preHtml(Object.assign({},d,{state:"draft",id:"_new"}))}</div></div>
+   <div class="err" id="c-err" role="alert"></div>
+   <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn primary">Save as draft</button></div>
+  </form></div>`);
+}
+function readDraft(){
+  const d=state.draft;if(!d||!$("#camp-form"))return;const g=(id,cur)=>{const e=$("#"+id);return e?e.value:cur};
+  d.name=g("c-name",d.name);d.objective=g("c-objective",d.objective);d.list=g("c-list",d.list);d.tz=g("c-tz",d.tz);d.start=g("c-start",d.start);d.end=g("c-end",d.end);
+  d.days=[...document.querySelectorAll("[data-day]")].filter(e=>e.checked).map(e=>e.dataset.day);
+  d.senders=[...document.querySelectorAll("[data-box]")].filter(e=>e.checked).map(e=>e.dataset.box);
+  d.steps.forEach((s,i)=>{s.day=Math.max(0,parseInt(g(`c-s${i}-day`,s.day),10)||0);s.subject=g(`c-s${i}-subject`,s.subject);s.body=g(`c-s${i}-body`,s.body);s.brief=g(`c-s${i}-brief`,s.brief||"")});
+  if(d.mode==="ai"){d.ai.offer=g("c-offer",d.ai.offer);d.ai.tone=g("c-tone",d.ai.tone);d.ai.words=g("c-words",d.ai.words);d.ai.cta=g("c-cta",d.ai.cta);d.ai.sender=g("c-sender",d.ai.sender)||"Sid";
+    d.ai.signals=[...document.querySelectorAll("[data-sig]")].filter(e=>e.checked).map(e=>e.dataset.sig)}
+  $("#c-pre").innerHTML=preHtml(Object.assign({},d,{state:"draft",id:"_new"}));save();
+}
+function startDraft(listId,campId){
+  if(campId){state.draft=JSON.parse(JSON.stringify(state.campaigns.find(c=>c.id===campId)))}
+  else{const L=allLists().find(l=>l.id===listId),brand=L?L.brand:"capi";
+    state.draft=newCamp({id:null,name:"",brand,objective:"",list:L?L.id:allLists()[0].id,state:"draft"})}
+  save();campModal();
+}
+function listModal(){openOverlay(`<div class="modal" role="dialog" aria-label="Create list" style="width:min(440px,calc(100% - 24px))"><div class="xrow"><h2>Create list</h2><button class="btn small" data-act="close">Cancel</button></div>
+  <form id="list-form" class="stack"><p class="note" style="margin:0">${ui.sel.size} selected leads will be saved as a static list. ${[...ui.sel].filter(id=>eligible(LEADS.find(l=>l.id===id))).length} are eligible to contact now.</p>
+  <label class="field">List name<input id="l-name" placeholder="Clinics, Dubai, high fit"></label><div class="err" id="l-err" role="alert"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn primary">Save list</button></div></form></div>`)}
+
+/* ---------- routing and events ---------- */
+function route(){const h=location.hash.slice(1);return VIEWS[h]?h:"overview"}
+function render(){
+  const v=route();$("#view-title").textContent=VIEWS[v][0];$("#view-sub").textContent=VIEWS[v][1];
+  document.querySelectorAll("#nav a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  const n=inboxItems().filter(x=>!state.handled[x.l.id]).length;$("#nav-inbox").textContent=n||"";$("#nav-inbox").style.display=n?"":"none";
+  $("#view").innerHTML=({overview:vOverview,leads:vLeads,verification:vVerify,campaigns:vCampaigns,inbox:vInbox,pipeline:vPipeline,infrastructure:vInfra})[v]();
+  if(v==="leads"){drawLeadBody();drawAI()}
+}
+function setCamp(id,patch,msg){const c=state.campaigns.find(x=>x.id===id);Object.assign(c,patch);save();render();if($("#scrim").classList.contains("open")&&$(".drawer"))campDrawer(id);if(msg)toast(msg)}
+
+document.addEventListener("click",e=>{
+  if(e.target.id==="scrim"){closeOverlay();return}
+  if(e.target.matches("[data-sel]")){const id=e.target.dataset.sel;e.target.checked?ui.sel.add(id):ui.sel.delete(id);drawLeadBody();return}
+  const t=e.target.closest("[data-act]");if(!t)return;const a=t.dataset.act,id=t.dataset.id;
+  if(a==="close")closeOverlay();
+  else if(a==="lead")leadDrawer(id);
+  else if(a==="camp")campDrawer(id);
+  else if(a==="filter-list"){ui.list=id;ui.page=0;render();$("#lead-body").scrollIntoView({block:"start"})}
+  else if(a==="page"){ui.page+=+t.dataset.d;drawLeadBody()}
+  else if(a==="sel-all"){filteredLeads().forEach(l=>ui.sel.add(l.id));drawLeadBody()}
+  else if(a==="sel-none"){ui.sel.clear();drawLeadBody()}
+  else if(a==="new-list")listModal();
+  else if(a==="new-camp")startDraft(t.dataset.list);
+  else if(a==="edit-camp")startDraft(null,id);
+  else if(a==="add-step"){readDraft();const s=state.draft.steps;s.push({day:(s[s.length-1].day||0)+5,subject:"",body:"",brief:""});save();campModal()}
+  else if(a==="del-step"){readDraft();state.draft.steps.splice(+t.dataset.i,1);save();campModal()}
+  else if(a==="approve")setCamp(id,{state:"approved"},"Copy approved. Launch when preflight passes.");
+  else if(a==="launch"){setCamp(id,{state:"synchronizing"},"Syncing contacts to the sending provider…");setTimeout(()=>setCamp(id,{state:"active",reason:""},"Campaign set to active. Prototype only: no email was sent."),1400)}
+  else if(a==="pause")setCamp(id,{state:"paused",reason:"Paused manually"},"Campaign paused.");
+  else if(a==="resume")setCamp(id,{state:"active",reason:""},"Campaign resumed. Prototype only: no email was sent.");
+  else if(a==="an-reset"){ui.an={camp:"",list:"",source:"",owner:"",weeks:"12"};render()}
+  else if(a==="ai-ex"){$("#ai-prompt").value=t.dataset.p;runAI()}
+  else if(a==="ai-save"){const c=ui.ai.crit,ids=matchCrit(c).map(l=>l.id),name=($("#ai-name").value.trim()||"AI-built list").slice(0,60);
+    state.lists.push({id:"U"+(state.seq++),name,brand:"capi",type:"AI-built",members:ids,prompt:ui.ai.prompt});ui.ai={prompt:""};save();render();toast(`List "${name}" saved with ${ids.length} leads.`)}
+  else if(a==="verify")runVerify(id);
+  else if(a==="buy-domain"){DOMAINS.push({d:t.dataset.d,brand:"capi",renew:365,spf:0,dkim:0,dmarc:0,status:"Awaiting approval"});save();render();toast("Purchase request recorded. Prototype only: nothing was bought.")}
+  else if(a==="approve-domain"){DOMAINS.find(d=>d.d===t.dataset.d).status="DNS pending";save();render();toast("Marked as approved and registered. Set up DNS next.")}
+  else if(a==="dns-domain"){const d=DOMAINS.find(x=>x.d===t.dataset.d);d.spf=d.dkim=d.dmarc=1;d.status="Active";MAILBOXES.forEach(m=>{if(m.domain===d.d&&m.status==="Monitoring"){m.status="Ready";m.cap=30;m.reason=""}});save();render();toast("SPF, DKIM and DMARC marked as passing. You can create mailboxes on it.")}
+  else if(a==="warm-start"||a==="warm-pause"||a==="warm-resume"){const m=MAILBOXES.find(x=>x.id===id);
+    if(a==="warm-pause"){m.status="Paused";m.cap=0;m.warm.on=false;m.reason=m.warm.day>=WARM_DAYS?"Paused manually":"Warm-up paused manually"}
+    else if(m.warm.day>=WARM_DAYS){m.status="Ready";m.cap=30;m.reason="";m.bounce=Math.min(m.bounce,2.4)}
+    else{m.status="Warming";m.warm.on=true;m.warm.day=Math.max(1,m.warm.day);m.cap=Math.min(30,Math.round(4+m.warm.day*1.2));m.reason="Warm-up in progress";m.bounce=Math.min(m.bounce||0.8,2.4)}
+    save();render();toast(a==="warm-pause"?"Mailbox paused.":m.status==="Ready"?"Mailbox back in rotation.":"Warm-up running. Prototype only: no email is sent.")}
+  else if(a==="warm-tick"){let done=0;MAILBOXES.forEach(m=>{if(m.status==="Warming"){m.warm.day++;m.cap=Math.min(30,Math.round(4+m.warm.day*1.2));if(m.warm.day>=WARM_DAYS){m.status="Ready";m.cap=30;m.reason="";m.warm.on=false;done++}}});save();render();toast(done?`${done} mailbox${done>1?"es":""} finished warm-up and joined the ready pool.`:"Advanced one day.")}
+  else if(a==="mode"){readDraft();state.draft.mode=t.dataset.m;ui.prev=null;save();campModal()}
+  else if(a==="ai-preview")runPreview();
+  else if(a==="write-drafts")runWrite(id);
+  else if(a==="draft-rewrite")runWrite(id,t.dataset.l);
+  else if(a==="draft-ok"){state.drafts[id][t.dataset.l].ok=true;ui.openDraft=null;save();render();campDrawer(id)}
+  else if(a==="approve-drafts"){Object.values(state.drafts[id]||{}).forEach(d=>{d.ok=true});save();render();campDrawer(id);toast("First batch approved.")}
+  else if(a==="handle"){state.handled[id]=true;save();render();toast("Marked as handled.")}
+});
+document.addEventListener("input",e=>{
+  const id=e.target.id;
+  if(id==="f-q"){ui.q=e.target.value;ui.page=0;drawLeadBody()}
+  else if(id==="ai-prompt")ui.ai.prompt=e.target.value;
+  else if(e.target.closest("#camp-form"))readDraft();
+});
+document.addEventListener("change",e=>{
+  const id=e.target.id,m={"f-source":"source","f-status":"status","f-stage":"stage","f-list":"list","f-sort":"sort"};
+  const am={"a-camp":"camp","a-list":"list","a-source":"source","a-owner":"owner","a-weeks":"weeks"};
+  if(am[id]){ui.an[am[id]]=e.target.value;render();const el=$("#"+id);if(el)el.focus()}
+  else if(m[id]){ui[m[id]]=e.target.value;ui.page=0;drawLeadBody()}
+  else if(id==="d-stage"){const l=LEADS.find(x=>x.id===e.target.dataset.id);l.stage=e.target.value;state.stage[l.id]=l.stage;save();render();toast(`${l.first} ${l.last} moved to ${l.stage}.`)}
+  else if(e.target.closest("#camp-form"))readDraft();
+});
+document.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id==="camp-form"){readDraft();const d=state.draft,err=!d.name.trim()?"Give the campaign a name.":!d.list?"Choose a lead list.":!d.days.length?"Choose at least one send day.":!d.senders.length?"Select at least one sender mailbox.":d.mode==="ai"?(!d.ai.offer.trim()?"Describe your offer so the AI has something to write about.":!d.steps.every(s=>(s.brief||"").trim())?"Every step needs a brief.":""):!d.steps.every(s=>s.subject.trim()&&s.body.trim())?"Every step needs a subject and a body.":"";
+    if(err){$("#c-err").textContent=err;return}
+    d.name=d.name.trim();d.state="draft";
+    if(d.id){const i=state.campaigns.findIndex(c=>c.id===d.id);state.campaigns[i]=d;delete state.drafts[d.id]}else{d.id="C"+(state.seq++);state.campaigns.unshift(d)}
+    state.draft=null;save();closeOverlay();location.hash="campaigns";render();ui.prev=null;toast(d.mode==="ai"?"Saved as draft. Approve the brief, then write and approve the first batch.":"Saved as draft. Approve the copy before launch.")}
+  else if(e.target.id==="ai-form")runAI();
+  else if(e.target.id==="dom-form"){ui.dq=$("#dom-q").value;render();const el=$("#dom-q");if(el)el.focus()}
+  else if(e.target.id==="box-form"){const local=$("#b-local").value.trim().toLowerCase(),dom=$("#b-domain").value,addr=local+"@"+dom;
+    const err=!dom?"Register a domain and set up its DNS first.":!/^[a-z0-9][a-z0-9._-]{0,30}$/.test(local)?"Use letters, numbers, dots or hyphens for the address.":MAILBOXES.some(m=>m.addr===addr)?"That mailbox already exists.":"";
+    if(err){$("#b-err").textContent=err;return}
+    MAILBOXES.push({id:"M"+(state.seq++),addr,brand:"capi",domain:dom,provider:$("#b-provider").value,status:"New",reason:"Warm-up not started",cap:0,bounce:0,warm:{day:0,on:false}});save();render();toast(`${addr} added. Start warm-up when ready. Prototype only: no mailbox was provisioned.`)}
+  else if(e.target.id==="list-form"){const name=$("#l-name").value.trim();if(!name){$("#l-err").textContent="Give the list a name.";return}
+    const ids=[...ui.sel],first=LEADS.find(l=>l.id===ids[0]);
+    state.lists.push({id:"U"+(state.seq++),name,brand:first.brand,type:"Static",members:ids});ui.sel.clear();save();closeOverlay();render();toast(`List saved with ${ids.length} leads.`)}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#scrim").classList.contains("open"))closeOverlay()});
+addEventListener("hashchange",render);
+addEventListener("claude:export",e=>{try{e.detail.setRows("#lead-table",filteredLeads().map(l=>({Contact:l.first+" "+l.last,Title:l.title,Company:l.company,Location:l.city+", "+l.country,Source:l.source,Email:l.suppressed?"Suppressed":l.email,Fit:String(l.fit),Stage:l.stage,Owner:l.owner,Selected:ui.sel.has(l.id)?"Yes":"No"})))}catch(x){}});
+
+function start(saved){load(saved);build();render();if(state.draft)campModal()}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>state);
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+})();
+</script>
+</body>
+</html>
