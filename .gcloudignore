@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+backend/.venv
+backend/.env
+backend/*.db
+frontend/
+**/__pycache__/
+*.pyc
+Business_Development_Platform_Technical_Blueprint (1).pdf
